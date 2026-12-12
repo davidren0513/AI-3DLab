@@ -3,6 +3,8 @@
 这份教程面向**完全零基础的新手**，带你从准备工具开始，一步步完成 **AI-3DLab** 的私有化部署、拓竹 P1S 局域网直连、**AstrBot 微信双向 AI 控制与炒面告警推送**，以及通过 **ZeroTier 虚拟局域网**实现手机/外出电脑安全远程访问。
 
 > 作者：**David Ren**（[github.com/davidren0513](https://github.com/davidren0513)） · 上游架构参考：[AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)
+>
+> **不想手动敲命令？** 可直接复制 [README.md · 让 AI 帮你一键部署](../README.md#-方式零直接让-ai-帮你一键部署推荐复制提示词即可) 中的提示词发给 Antigravity / Codex / Claude Code / Cursor，让 AI 自动读本教程并替你完成安装与检查！
 
 ---
 

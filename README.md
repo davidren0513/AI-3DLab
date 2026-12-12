@@ -176,6 +176,53 @@
 
 > 完整图文/命令级零基础教程（含 OpenWrt / Linux / NAS 分平台命令、故障排查表）：👉 **[点击阅读 docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md)**
 
+### 🤖 方式零：直接让 AI 帮你一键部署（推荐，复制提示词即可）
+
+如果你正在使用 **Antigravity / Codex / Claude Code / Cursor** 等具备终端操作能力的 AI 编程助手，不需要手动敲命令——直接复制下面任意一段提示词发给它（方括号内按自身情况替换）：
+
+#### 1. Docker / 软路由 / NAS 完整部署提示词（含可选 AstrBot 微信与 ZeroTier 外网）
+
+```text
+请帮我部署开源项目 https://github.com/davidren0513/AI-3DLab 。
+
+部署目标与环境：
+- 目标机器：[本机 / 局域网 Linux・NAS・OpenWrt（SSH：root@192.168.x.x，部署目录：/opt/ai-3dlab）]
+- 打印机机型：[Bambu Lab P1S + AMS，局域网 IP：192.168.x.x]
+- 可选扩展：[需要 / 暂不需要] 顺便部署 AstrBot 对接微信双向控机；[需要 / 暂不需要] 配置 ZeroTier 虚拟局域网用于外网访问
+
+请严格按以下步骤执行：
+1. 先克隆或拉取仓库，并完整阅读 README.md、docs/BEGINNER_GUIDE.md 和 docs/DOCKER.md，不要凭猜测修改架构。
+2. 检查目标机器的 Docker、Docker Compose、磁盘空间和端口（默认 8018，如启用 AstrBot 还需检查 6185）是否可用；如缺少依赖请先告诉我。
+3. 基于 docker.env.example 生成 .env：
+   - 开启 PRINTLAB_INSTALL_CAD=1 和 PRINTLAB_INSTALL_BLENDER=1（启用完整参数化建模与 3D 斜切拆件）
+   - 保持 PRINTLAB_ALLOW_PRIVATE_LAN=1
+   - 若需要 ZeroTier 外网访问，将 PRINTLAB_BIND_IP 设为 0.0.0.0（否则按我的局域网安全需求设置）
+4. 执行 docker compose up -d --build 启动服务，并验证容器达到 healthy 状态、/api/health 返回 200 且容器日志无报错。
+5. 若我勾选了 AstrBot 微信对接：帮我拉起 soulter/astrbot 容器，将 Integrations/astrbot_plugin_bambulab 复制到插件目录，读取工作室生成的 bridge_token（注意在汇报中脱敏），并一步步指导我在微信发 /sid 获取 UMO 及填写插件配置。
+6. 若我勾选了 ZeroTier：按宿主机系统（OpenWrt / Linux / NAS）帮我安装并加入我提供的 16 位 Network ID，提醒我去 ZeroTier Central 勾选 Auth? 授权并检查防火墙放行 8018 端口。
+7. 涉及需要我手动操作的步骤（在打印机屏幕开启「仅局域网模式 + 开发者模式」、在网页端填入 OpenAI API Key 与 8 位访问码），请列出清晰的操作清单等我完成。
+
+安全红线：
+- 严禁在日志、终端输出或 Git 中明文暴露我的 OpenAI API Key、打印机访问码或 bridge_token；
+- 严禁自动触发任何实体打印操作；
+- 全部完成后，向我汇报：最终访问地址、容器健康检查结果、已完成模块清单以及需要我手动填写的最后 2 步。
+```
+
+#### 2. Mac / Linux 本机快速体验提示词（不用 Docker）
+
+```text
+请帮我在当前电脑本地安装并启动 https://github.com/davidren0513/AI-3DLab 。
+
+请按以下要求操作：
+1. 先克隆仓库到本地目录（例如 ~/AI-3DLab），阅读 README.md 与 docs/BEGINNER_GUIDE.md。
+2. 检查本机 Python（需 3.11+）与 Node.js（需 22+）版本，如满足条件则运行 bash scripts/setup.sh 和 bash scripts/start.sh 启动工作台（默认 http://127.0.0.1:8018）。
+3. 验证工作台首页与 /api/health 正常响应，同时检查本机是否已安装 Bambu Studio。
+4. 告诉我下一步如何在网页端配置 OpenAI API Key，以及如何在拓竹打印机屏幕上开启「仅局域网模式 + 开发者模式」接入局域网直连。
+5. 安全约束：不要自动触发实体打印，不要在输出中泄露任何 API Key 或访问码。
+```
+
+---
+
 ### 前置工具清单
 
 | 工具 / 服务 | 用途 | 推荐说明 |
