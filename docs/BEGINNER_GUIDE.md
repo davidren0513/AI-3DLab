@@ -62,6 +62,8 @@ docker ps --filter name=printlab-studio
 
 **本步验收标准**：浏览器能正常打开 **AI-3DLab** 首页，左上角显示蓝青色立方体 Logo。
 
+![AI-3DLab 首页总览](screenshots/01-overview.png)
+
 ---
 
 ## 三、第 2 步：配置 OpenAI API 与模型
@@ -75,6 +77,10 @@ docker ps --filter name=printlab-studio
 4. 点击 **「测试连接」** 提示成功即可。
 
 **本步验收标准**：点击左侧 **「AI助理顾问」**，右上角显示绿色 `OpenAI 已就绪`。
+
+![AI 设计台与 API 配置入口](screenshots/03-ai-studio.png)
+
+![AI 助理顾问已就绪界面](screenshots/02-ai-advisor.png)
 
 ---
 
@@ -99,6 +105,10 @@ docker ps --filter name=printlab-studio
 **本步验收标准**：
 - 「设备」页显示 `P1S 在线`，喷嘴/热床温度与 AMS 槽位实时刷新；
 - 点击「开灯 / 关灯」响应迅速；摄像头卡片能正常看到机内实时画面。
+
+![P1S 设备实时状态与快捷控制](screenshots/05-device-control.png)
+
+![拟物耗材库与 AMS 实时槽位](screenshots/06-filament-vault.png)
 
 ---
 
@@ -252,6 +262,12 @@ PRINTLAB_ALLOW_PRIVATE_LAN=1
 1. 关闭手机 Wi-Fi（切到 4G/5G 移动流量），确认 ZeroTier 开关处于已连接状态。
 2. 手机浏览器输入：`http://<宿主机ZeroTier虚拟IP>:8018`（例如 `http://10.147.20.10:8018`）。
 3. 建议将该网址 **「添加到手机主屏幕」**，配合工作室内置的**手机底部 5 键快捷导航栏**，就像原生 App 一样随时随地看 P1S 摄像头、调灯光风扇、打印中跳过故障零件、查看成本账本！
+
+<p align="center">
+  <img src="screenshots/10-mobile-overview.png" alt="手机端总览界面" width="38%" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="screenshots/11-mobile-advisor.png" alt="手机端 AI 助理顾问" width="38%" />
+</p>
 
 ---
 

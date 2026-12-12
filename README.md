@@ -31,6 +31,68 @@
 
 ---
 
+## 界面预览（桌面端 & 手机端）
+
+### 桌面端核心工作台
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/01-overview.png" alt="总览仪表盘与打印图册" /><br/>
+      <strong>总览仪表盘 &amp; P1S 打印图册</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/02-ai-advisor.png" alt="统一 AI 助理顾问" /><br/>
+      <strong>AI 助理顾问（统一全站工具对话 + L1/L2/L3 权限）</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/03-ai-studio.png" alt="AI 设计台" /><br/>
+      <strong>AI 设计台（概念图 → 三视图 → CadQuery 建模）</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/04-ai-3d-editor.png" alt="AI 3D 编辑工作台" /><br/>
+      <strong>AI 3D 编辑（多色 3MF 解析 / AMS 配色 / 自由斜切拆件）</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/05-device-control.png" alt="设备直连与快捷控制" /><br/>
+      <strong>P1S 局域网直连、实时控制、摄像头与跳过零件</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/06-filament-vault.png" alt="拟物耗材库" /><br/>
+      <strong>拟物耗材库（AMS 拖放唯一绑定 &amp; 自动扣料）</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/07-history-sd.png" alt="打印历史与 SD 卡存储分布" /><br/>
+      <strong>打印历史 &amp; P1S SD 卡分类存储占用细化条</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/08-cost-ledger.png" alt="打印成本账本" /><br/>
+      <strong>打印成本账本（料费/电费统计 &amp; 一键导出 CSV）</strong>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/09-user-guide.png" alt="内置交互式使用指南" width="88%" /><br/>
+  <strong>内置交互式「使用指南」（分类检索 + 一键跳转模块）</strong>
+</p>
+
+### 手机端响应式适配（支持 ZeroTier 外网随手控机）
+
+<p align="center">
+  <img src="docs/screenshots/10-mobile-overview.png" alt="手机端总览与底部快捷栏" width="36%" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/11-mobile-advisor.png" alt="手机端 AI 助理顾问" width="36%" />
+</p>
+
+---
+
 ## 基于原版 PrintLab 的全面优化与新增功能总览
 
 相较于原版依赖「桌面端 Codex 对话 + 本地 Bambuddy 服务」的工作台形态，本版本围绕 **「局域网 Docker 独立运行 + 网页/微信一站式掌控 + AI 深度赋能 3D 建模与打印全周期」** 进行了全面重构与功能扩展：
