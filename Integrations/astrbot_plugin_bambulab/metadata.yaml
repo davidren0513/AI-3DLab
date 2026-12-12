@@ -1,0 +1,25 @@
+name: astrbot_plugin_bambulab
+display_name: BambuLab 3D 打印工作室助手
+short_desc: 连接局域网 BambuLab (PrintLab) 工作室，在微信里直接对话建模（支持发图建模）、查 P1S 进度与实拍图、控制设备与按日期清理 SD 卡历史。
+desc: |
+  将 AstrBot 微信会话与局域网 BambuLab 3D 打印工作室双向打通：
+  1. 快捷指令秒回：/p1s状态、/p1s拍照（/看一眼）、/p1s开灯、/p1s关灯、/p1s帮助；
+  2. 全站 AI 对话（AI 助理顾问 40+ 项全站工具）：/bambu、/p1s、/打印、/建模、/3d，支持自然语言与直接发图建模；
+  3. 高危操作安全确认：按日期清理历史文件/延时视频、停止打印等操作生成 6 位确认码，回复「确认 确认码」即可执行；
+  4. 同时注册为 AstrBot 原生 LLM Tool，普通自然语言聊天也能自动调用工作室能力；
+  5. 严格 UMO 白名单 + Bearer Token 双向鉴权。
+version: 1.0.0
+author: David Ren (https://github.com/davidren0513)
+astrbot_version: ">=4.16.0"
+support_platforms:
+  - weixin_oc
+  - weixin_personal
+  - wecom
+  - aiocqhttp
+  - telegram
+  - lark
+tags:
+  - 3D打印
+  - BambuLab
+  - P1S
+  - AI建模

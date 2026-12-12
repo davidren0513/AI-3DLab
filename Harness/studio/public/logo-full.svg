@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <defs>
+    <linearGradient id="bf-bg" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0052D9"/>
+      <stop offset="55%" stop-color="#0084FF"/>
+      <stop offset="100%" stop-color="#00C4F0"/>
+    </linearGradient>
+    <linearGradient id="bf-top" x1="12" y1="9" x2="36" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D8F3FF"/>
+    </linearGradient>
+    <linearGradient id="bf-left" x1="12" y1="18" x2="24" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F4FF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#9BD8FF" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="bf-right" x1="24" y1="18" x2="36" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8E7FF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#60C5FF" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="bf-text" x1="56" y1="10" x2="210" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B2347"/>
+      <stop offset="100%" stop-color="#0058CC"/>
+    </linearGradient>
+  </defs>
+  <!-- Icon -->
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#bf-bg)"/>
+  <path d="M24 10L36 16.9L24 23.8L12 16.9L24 10Z" fill="url(#bf-top)"/>
+  <path d="M12 16.9L24 23.8V37L12 30.1V16.9Z" fill="url(#bf-left)"/>
+  <path d="M36 16.9L24 23.8V37L36 30.1V16.9Z" fill="url(#bf-right)"/>
+  <path d="M14.3 22.8L22 27.2" stroke="#0052D9" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M14.3 26.8L22 31.2" stroke="#0052D9" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M24 13.8L26.5 16.9L24 20L21.5 16.9L24 13.8Z" fill="#0066E6"/>
+  <!-- Wordmark -->
+  <text x="56" y="24" fill="url(#bf-text)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="18.5" font-weight="800" letter-spacing="-0.02em">BambuLab</text>
+  <text x="57" y="40" fill="#0066E6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="0.14em">AI 3D STUDIO</text>
+</svg>

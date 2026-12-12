@@ -10,8 +10,13 @@ from . import bambuddy, core, workspace
 
 
 STATE = 'Context/onboarding.json'
-ROLES = {'sarah': ('Sarah · 3D 打印顾问', '设备、材料、打印问题与制作建议'),
-         'mike': ('Mike · 工作流设计师', '工具连接、工作习惯、工作台与流程改进')}
+ROLES = {
+    'sarah': (
+        'AI 助理顾问',
+        '全能 3D 打印与工作室总控顾问 · 统筹 P1S 设备控制与跳过零件、AI 炒面监工、耗材库与 AMS 绑定、AI 建模与 3D 编辑拆件、自动化、微信双向控制、SD 卡空间与打印成本账本',
+    ),
+    'mike': ('Mike · 工作流设计师', '工具连接、工作习惯、工作台与流程改进'),
+}
 CAPABILITIES = {'local_files', 'terminal', 'chat_create', 'chat_read', 'desktop_control',
                 'image_generation', 'cad_viewer'}
 
@@ -238,6 +243,32 @@ def adopt_device(expected_sha256, client_factory=None):
         return workspace.document('device')
 
 
+def _direct_lan_state(card, device):
+    """Return (printer_configured, device_verified) for direct LAN mode without Bambuddy."""
+    try:
+        from . import lan_printer
+        cfg = lan_printer._read_raw_config()
+    except Exception:
+        return False, False
+    configured = bool(cfg.get('enabled') and cfg.get('ip') and (cfg.get('access_code') or '').strip())
+    installed = card.get('installed') or {}
+    verified = bool(configured and installed.get('connection_mode') == 'direct_lan'
+                    and card.get('verification_status') in {'verified', 'connected_readonly'}
+                    and (device is None or (isinstance(device, dict) and device.get('state') == 'online')))
+    return configured, verified
+
+
+def _library_inventory():
+    try:
+        from . import filament_library
+        lib = filament_library.view()
+    except Exception:
+        return None
+    spools = [s for s in lib.get('spools', []) if isinstance(s, dict)]
+    return {'state': 'online', 'kind': 'filament_library', 'items': spools,
+            'updated_at': lib.get('updated_at'), 'source': '耗材库（AMS 自动同步 + 手动登记）'}
+
+
 def view(device=None, inventory=None):
     value = copy.deepcopy(state())
     card = core.read_json(core.safe_path(core.ROOT, workspace.DOCUMENTS['device'], require_file=False), {})
@@ -245,23 +276,35 @@ def view(device=None, inventory=None):
     binding = card.get('connection', {})
     selected_device_matches = bool(binding and binding.get('printer_id') == cfg['printer_id']
                                    and binding.get('bambuddy_url') == cfg['bambuddy_url'])
+    lan_configured, lan_verified = _direct_lan_state(card, device)
+    if lan_verified:
+        selected_device_matches = True
+    if lan_configured and (not isinstance(inventory, dict) or inventory.get('state') != 'online'):
+        inventory = _library_inventory() or inventory
     questions = []
-    if core.config().get('printer_id') is None:
+    if core.config().get('printer_id') is None and not lan_configured:
         questions.append({'id': 'printer', 'text': '你使用哪些打印机？请选择这次要连接的一台。'})
     for key, text in [('cloud_needs', '你现在怎样使用 Handy 和 Studio？有哪些连接方式需要保留？'),
                       ('additional_materials', '除了已装载和已登记的耗材，你还有哪些材料？'),
                       ('usage_goals', '你主要想制作什么，最重视哪些使用效果？')]:
         if key not in value['answers']:
             questions.append({'id': key, 'text': text})
-    roles = [{**{'role': role, 'title': title, 'status': 'pending'}, **value['roles'].get(role, {})}
-             for role, (title, _) in ROLES.items()]
+    roles = [
+        {
+            **{'role': role, 'status': 'pending'},
+            **value['roles'].get(role, {}),
+            'title': title,
+            'duties': duties,
+        }
+        for role, (title, duties) in ROLES.items()
+    ]
     next_actions = []
     if questions:
         next_actions.append({'kind': 'interview', 'text': '由首次配置会话补齐真实缺项', 'questions': questions})
     for role in roles:
         if role['status'] != 'introduced':
             next_actions.append({'kind': 'role', 'role': role['role'], 'text': f"完成 {role['title']} 的创建与首次介绍"})
-    if card.get('verification_status') != 'connected_readonly' or not selected_device_matches:
+    if not lan_verified and (card.get('verification_status') != 'connected_readonly' or not selected_device_matches):
         next_actions.append({'kind': 'device', 'text': '核对设备身份、打印板、喷嘴与实际供料连接'})
     return {**value, 'workspace': str(core.ROOT), 'platform': platform.system(), 'roles': roles,
             'questions': questions, 'next_actions': next_actions,

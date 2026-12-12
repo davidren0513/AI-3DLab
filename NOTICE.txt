@@ -1,20 +1,28 @@
 Required Notice: Copyright (c) 2026 AFangTeam / 阿方 (Eric)
 Required Notice: PrintLab — https://github.com/AFangTeam/PrintLab
 
-PrintLab-authored code and documentation are provided under the PolyForm
-Noncommercial License 1.0.0 in LICENSE.md. Redistributions must include the
-license terms (or their URL) and both Required Notice lines above.
+Enhanced Studio Edition & Derivative Modifications:
+Copyright (c) 2026 David Ren — https://github.com/davidren0513
+
+PrintLab-authored code and documentation, as well as the extended modifications
+in this repository, are provided under the PolyForm Noncommercial License 1.0.0
+in LICENSE.md. Redistributions must include the license terms (or their URL) and
+both Required Notice lines above.
 
 Third-party packages and programs are downloaded independently from their
 original authors. They retain their respective licenses and notices.
 
 Acknowledgments:
+- AFangTeam / PrintLab: https://github.com/AFangTeam/PrintLab
+  Upstream workspace architecture, shared context conventions, and safe print approval foundation.
 - Text-to-CAD: https://github.com/earthtojake/text-to-cad
   CAD modeling and viewing tools; MIT license.
 - Bambuddy: https://github.com/maziggy/bambuddy
   Printer status, filament and print-record management; AGPL-3.0 license.
 - Bambu Studio: https://github.com/bambulab/BambuStudio
   Slicing and official print submission.
+- AstrBot: https://github.com/AstrBotDevs/AstrBot
+  Multi-platform messaging bot framework used for optional WeChat bidirectional integration.
 
 See docs/DEPENDENCIES.md for additional projects, sources and license guidance.
 These acknowledgments do not imply endorsement by the upstream authors.

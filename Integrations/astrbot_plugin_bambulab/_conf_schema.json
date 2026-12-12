@@ -1,0 +1,38 @@
+{
+  "studio_url": {
+    "description": "BambuLab Studio 服务地址（局域网地址）",
+    "type": "string",
+    "default": "http://192.168.10.1:8018"
+  },
+  "bridge_token": {
+    "description": "与 BambuLab Studio 共享的微信桥接鉴权 Token",
+    "type": "string",
+    "default": ""
+  },
+  "allowed_umos": {
+    "description": "允许控制 3D 打印机与建模的会话 UMO 白名单（留空则拒绝全部）",
+    "type": "list",
+    "default": []
+  },
+  "default_role": {
+    "description": "默认接待的 AI 角色（sarah=3D打印与建模顾问 / mike=工作流与自动化设计师）",
+    "type": "string",
+    "options": ["sarah", "mike"],
+    "default": "sarah"
+  },
+  "auto_route_keywords": {
+    "description": "对白名单会话自动拦截以「打印机/P1S/拓竹/AMS/耗材库/建模/做个模型/清理历史/清理延时/看一眼」开头的消息直连工作室",
+    "type": "bool",
+    "default": true
+  },
+  "direct_mode": {
+    "description": "极速直连模式：白名单会话发出的所有私聊消息全部直接转发给 BambuLab 工作室",
+    "type": "bool",
+    "default": false
+  },
+  "timeout_seconds": {
+    "description": "等待建模或 AI 工具执行的最大超时时间（秒）",
+    "type": "int",
+    "default": 240
+  }
+}

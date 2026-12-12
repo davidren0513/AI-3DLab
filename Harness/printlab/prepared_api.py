@@ -1,4 +1,5 @@
 """Browser-only, same-origin control endpoints. Credentials stay server-side."""
+import ipaddress
 import secrets
 import time
 import os
@@ -19,19 +20,69 @@ def _save_sessions(rows):
     os.chmod(path, 0o600)
 
 
+_PRIVATE_NETS = (
+    ipaddress.ip_network('10.0.0.0/8'),
+    ipaddress.ip_network('172.16.0.0/12'),
+    ipaddress.ip_network('192.168.0.0/16'),
+    ipaddress.ip_network('100.64.0.0/10'),
+    ipaddress.ip_network('127.0.0.0/8'),
+    ipaddress.ip_network('::1/128'),
+    ipaddress.ip_network('fc00::/7'),
+    ipaddress.ip_network('fe80::/10'),
+)
+_LAN_SUFFIXES = ('.local', '.lan', '.home', '.home.arpa', '.internal')
+
+
+def _is_private_lan_host(host: str) -> bool:
+    if not host or any(ch in host for ch in ('/', '\\', '@', ' ')):
+        return False
+    try:
+        parsed = urlsplit(f'http://{host}')
+        hostname = (parsed.hostname or '').strip().lower().rstrip('.')
+        _ = parsed.port
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    if hostname == 'localhost' or any(hostname.endswith(sfx) for sfx in _LAN_SUFFIXES):
+        return True
+    try:
+        addr = ipaddress.ip_address(hostname)
+    except ValueError:
+        return False
+    return any(addr in net for net in _PRIVATE_NETS)
+
+
 def _origin(request):
     config = core.config()
     port = os.environ.get('PRINTLAB_STUDIO_PORT', '8018')
     allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
     if config.get('tailscale_ip'):
         allowed.add(config['tailscale_ip'] + ':' + port)
-    configured = urlsplit(config.get('studio_url', f'http://127.0.0.1:{port}'))
-    allowed.add(configured.netloc)
+    studio_url = os.environ.get('PRINTLAB_STUDIO_URL') or config.get('studio_url', f'http://127.0.0.1:{port}')
+    configured = urlsplit(studio_url)
+    if configured.netloc:
+        allowed.add(configured.netloc)
+    extra_hosts = os.environ.get('PRINTLAB_ALLOWED_HOSTS', '')
+    for entry in extra_hosts.split(','):
+        item = entry.strip()
+        if not item:
+            continue
+        allowed.add(item)
+        if ':' not in item and not item.startswith('['):
+            allowed.add(f'{item}:{port}')
+    allow_lan = os.environ.get('PRINTLAB_ALLOW_PRIVATE_LAN', '').strip().lower() in {'1', 'true', 'yes'}
     host = request.headers.get('host', '')
-    if host not in allowed or request.headers.get('sec-fetch-site') == 'cross-site':
+    host_ok = host in allowed or (allow_lan and _is_private_lan_host(host))
+    if not host_ok or request.headers.get('sec-fetch-site') == 'cross-site':
         raise HTTPException(403, '仅允许从 PrintLab 工作台操作')
     origin = request.headers.get('origin')
-    if origin and origin != f'{request.url.scheme}://{host}':
+    valid_origins = {f'{request.url.scheme}://{host}'}
+    if os.environ.get('PRINTLAB_PROXY_HEADERS', '').strip().lower() in {'1', 'true', 'yes'}:
+        fwd_proto = request.headers.get('x-forwarded-proto', '').split(',')[0].strip().lower()
+        if fwd_proto in {'http', 'https'}:
+            valid_origins.add(f'{fwd_proto}://{host}')
+    if origin and origin not in valid_origins:
         raise HTTPException(403, '网页来源不匹配')
     return origin
 

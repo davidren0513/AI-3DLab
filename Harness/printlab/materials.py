@@ -163,6 +163,7 @@ def slot_overview(status, assignments=(), inventory_rows=(), observed_at=None, n
             slots.append({"slot_number": tid + 1, "state": state, "english_label": english_label(live_item) if state not in {"empty", "unknown"} else None,
                           "brand": live_item.get("brand"), "material": live_item.get("material"),
                           "subtype": live_item.get("subtype"), "color_name": live_item.get("color_name"), "rgba": color,
+                          "tray_info_idx": text(tray.get("tray_info_idx")),
                           "material_number": text(spool.get("material_number")) if matched else None,
                           "spool_id": spool_id if matched else None, "assignment_matches": matched,
                           "reported_remaining_percent": remain, "remaining_basis": "device_report" if remain is not None else "unknown",

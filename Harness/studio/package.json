@@ -1,7 +1,9 @@
 {
-  "name": "printlab-studio",
-  "version": "0.6.0",
+  "name": "bambulab-ai-3d-studio",
+  "version": "1.0.0",
   "private": true,
+  "author": "David Ren <https://github.com/davidren0513>",
+  "homepage": "https://github.com/davidren0513",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

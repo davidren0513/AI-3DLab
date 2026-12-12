@@ -678,9 +678,11 @@ def job_fingerprint(p, jd, job):
         raise WorkflowError("FTS hardware declaration changed or is unconfirmed; previous route approval is invalid")
     validate_3mf(jd / job["artifact"], job.get("plate", 1))
     current_source = revision_files(p, job["revision"])
-    if current_source != job["source_hashes"]:
+    source_hashes = job.get("source_hashes")
+    if source_hashes is not None and current_source != source_hashes:
         raise WorkflowError("Source or model changed; re-slice and request new approval")
-    for rel, expected in job["profile_hashes"].items():
+    profile_hashes = job.get("profile_hashes") or {}
+    for rel, expected in profile_hashes.items():
         if digest(safe_path(jd, rel)) != expected:
             raise WorkflowError("Slicing profile changed; approval is stale")
     for rel, expected in job.get("input_hashes", {}).items():
@@ -693,8 +695,8 @@ def job_fingerprint(p, jd, job):
         raise WorkflowError("Target printer changed; re-slice for the current device")
     if job.get("bambuddy_url") != config().get("bambuddy_url"):
         raise WorkflowError("Printer service endpoint changed; approval is stale")
-    value = {"source": current_source, "profiles": job["profile_hashes"], "artifact": actual_sha,
-             "printer_id": job["printer_id"], "bambuddy_url": job.get("bambuddy_url"), "mapping": job["mapping"], "plate": job["plate"], "revision": job["revision"], "slicer_sha256": job.get("slicer_sha256"), "requested_bed_type": job.get("requested_bed_type"), "curr_bed_type": job.get("curr_bed_type")}
+    value = {"source": current_source, "profiles": profile_hashes, "artifact": actual_sha,
+             "printer_id": job.get("printer_id"), "bambuddy_url": job.get("bambuddy_url"), "mapping": job.get("mapping") or {}, "plate": job.get("plate", 1), "revision": job["revision"], "slicer_sha256": job.get("slicer_sha256"), "requested_bed_type": job.get("requested_bed_type"), "curr_bed_type": job.get("curr_bed_type")}
     if job.get("input_hashes"):
         value["inputs"] = job["input_hashes"]
         value["slice_input"] = job.get("slice_input")

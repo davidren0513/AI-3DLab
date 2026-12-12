@@ -12,12 +12,30 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, bambuddy, core, shop, history
 from .prepared_api import router as prepared_router, _session
+from .ai_api import router as ai_router
+from .lan_api import router as lan_router
+from .materials_api import router as materials_router
+from .print_workflow_api import router as workflow_router
+from .automations_api import router as automations_router
+from .wechat_api import router as wechat_router
+from .model_editor_api import router as editor_router
+from .storage_api import router as storage_router
+from .ledger_api import router as ledger_router
 from . import project_delete
 
 @asynccontextmanager
 async def lifespan(app):
-    from . import workbench
+    from . import automations, lan_printer, print_guard, workbench
     workbench.recover_operations()
+    print_guard.start_background_guard()
+    automations.start_background_scheduler()
+    async def warm_lan():
+        try:
+            if lan_printer.is_enabled():
+                await asyncio.to_thread(lan_printer.device_status, force=False)
+        except Exception:
+            pass
+    asyncio.create_task(warm_lan())
     async def observe():
         while True:
             try:
@@ -59,8 +77,8 @@ async def security_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     # Embedding in the local Bambuddy panel is intentional. Never allow scripts in user documents.
-    response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/prepared") else "no-cache"
-    if request.url.path.startswith("/api/prepared"):
+    response.headers["Cache-Control"] = "no-store" if request.url.path.startswith(("/api/prepared", "/api/ai", "/api/device/lan", "/api/materials/library", "/api/workflow", "/api/automations", "/api/wechat", "/api/editor", "/api/storage", "/api/ledger")) else "no-cache"
+    if request.url.path.startswith(("/api/prepared", "/api/ai", "/api/device/lan", "/api/materials/library", "/api/workflow", "/api/automations", "/api/wechat", "/api/editor", "/api/storage", "/api/ledger")):
         response.headers["X-Frame-Options"] = "DENY"
     return response
 
@@ -68,12 +86,12 @@ async def security_headers(request, call_next):
 @app.get("/api/health")
 def health():
     return {"ok": True, "version": __version__, "read_only": False,
-            "features": ["native-observation-v2", "material-slots-v2", "confirmation-card", "traceable-retry", "print-history-v1", "prepared-print-v1", "project-delete-v1"]}
+            "features": ["native-observation-v2", "material-slots-v2", "confirmation-card", "traceable-retry", "print-history-v1", "prepared-print-v1", "project-delete-v1", "openai-ai-v1"]}
 
 
 @app.get('/api/history')
-def print_history():
-    return history.view()
+def print_history(force: bool = False):
+    return history.view(force=force)
 
 
 @app.get('/api/onboarding')
@@ -154,7 +172,7 @@ def overview():
         actions.append({"title": "设备连接待核验", "detail": device["message"]})
     return {"projects": projects, "counts": counts, "device": device, "inventory": inventory,
             "onboarding": onboarding.view(device, inventory),
-            "bambuddy_url": core.config().get("bambuddy_url", "http://127.0.0.1:8017"),
+            "bambuddy_url": core.config().get("bambuddy_url") or "",
             "updated_at": core.now(), "library_count": len(core.library()["documents"]), "action_items": actions}
 
 
@@ -178,6 +196,15 @@ def document(relative: str):
 
 
 app.include_router(prepared_router)
+app.include_router(ai_router)
+app.include_router(lan_router)
+app.include_router(materials_router)
+app.include_router(workflow_router)
+app.include_router(automations_router)
+app.include_router(wechat_router)
+app.include_router(editor_router)
+app.include_router(storage_router)
+app.include_router(ledger_router)
 
 # Mount last so a SPA route cannot shadow an API endpoint.
 dist = core.ROOT / "Harness/studio/dist"

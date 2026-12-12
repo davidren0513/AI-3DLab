@@ -30,6 +30,6 @@ export default function Shop({projectId,onNavigate}){
  </div></details><div className="shop-card-footer"><span>已购包含在途配件，不代表已到货。</span><button className="text-link" onClick={()=>copy(item)}>{copied===item.id?<Check size={16}/>:<Copy size={16}/>} {copied===item.id?'已复制，粘贴到对话':'在对话中更新库存'}</button></div>
  </article>})}</div>:data&&<div className="empty-state"><Package size={40} strokeWidth={1.2}/><h3>{query||filter!=='all'?'没有匹配的配件':'还没有需要采购的配件'}</h3><p>{query||filter!=='all'?'换一个关键词或状态试试。':'明确决定制作后，Agent 会把非打印配件加入这里。讨论中的想法不会自动加入。'}</p></div>}
  {copyText&&<label className="field shop-copy">复制到对话<textarea readOnly value={copyText} rows={5} onFocus={e=>e.target.select()}/></label>}
- <p className="shop-caption shop-endnote">购物清单由各个 PrintLab 会话共同维护。这里只查看、整理需求；不会下单或启动打印。</p>
+ <p className="shop-caption shop-endnote">购物清单由各个 BambuLab 会话共同维护。这里只查看、整理需求；不会下单或启动打印。</p>
  </div>
 }

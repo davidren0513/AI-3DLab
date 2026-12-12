@@ -1,58 +1,79 @@
-# Using PrintLab
+# BambuLab AI 3D Studio 使用指南
 
-## Give the repository to your agent
+欢迎使用 **BambuLab AI 3D Studio**！这是一套由 [David Ren (@davidren0513)](https://github.com/davidren0513) 深度重构与开源维护、面向拓竹（Bambu Lab P1S + AMS）局域网直连、OpenAI 驱动与 Docker 私有化部署的全流程 3D 打印设计、编辑、监控与资产管理工作台。
 
-Use Codex or another agent on this computer with terminal and local file access, then send:
+> **开源借鉴与致谢**：本项目的部分基础工作空间架构、共享上下文文档规范（`Context/`、`Library/`、`Project/`）以及「绝不自动触发实体打印」的安全审批理念，借鉴参考了 GitHub 开源项目 [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)。在此基础上，本工作室深度重构并扩展了局域网直连控制、OpenAI 原生设计台、多色 3MF 解析与高自由度 3D 斜切拆件、AI 炒面视觉监工、拟物耗材库与唯一料卷 AMS 绑定、自动化引擎、AstrBot 微信双向自然语言控机、设备资源与 SD 卡空间分析、打印成本账本与打印中跳过零件等完整功能。
 
-> Install https://github.com/AFangTeam/PrintLab on this computer. Read README.md, AGENTS.md and docs/AGENT_START.md. Create a persistent workspace, install and start the workbench, and run onboarding verification. Create Sarah, the 3D-printing advisor, and Mike, the workflow designer, as two chats sharing that workspace, and record their actual setup status. Create a task-group chat when I choose my first object. Install missing third-party tools independently from their original authors. Tell me the exact actions required for device information, login or system permissions. Report the workspace path, workbench URL, role entry points, verified results and next steps. Communicate in my preferred language.
+---
 
-The agent downloads the repository, installs workbench dependencies, initializes local configuration and opens the page. A fresh installation normally has no projects and no connected device. The agent can then collect preferences/device facts and connect modeling, image and printing tools individually.
+## 一、快速上手（3 步完成初始化）
 
-Reading the repository in a browser does not give an agent local installation capability. Chat creation is also a host capability. If available, the agent can create and verify chats under the explicit request above. Otherwise, it supplies titles, prompts and the workspace path so the user can create chats in the same workspace.
+1. **配置 OpenAI 接口**
+   - 打开左侧 **「AI 设计台」**，点击右上角 **「API 配置」**，填入 OpenAI API Key 与 Base URL（支持官方或兼容中转接口），点击「刷新模型列表」选择文本/代码模型、图像模型与视觉审查模型并保存。
+2. **连接拓竹 P1S 局域网直连**
+   - 在 P1S 打印机屏幕上依次开启：**设置 → 网络 → 局域网仅限模式（LAN Only Mode）**，并开启下方的 **开发者模式（Developer Mode）**（开启后允许局域网写入 AMS 颜色、灯光、风扇、速度与跳过零件指令）。
+   - 打开工作室 **「设备」** 页，点击右上角 **「局域网直连配置」**，填入打印机局域网 IP、8 位访问码（Access Code）与序列号，测试连接通过即可。
+3. **打开「AI助理顾问」开始一站式对话**
+   - 在左侧 **「AI助理顾问」** 中可直接用自然语言查状态、看摄像头、调灯光风扇、管耗材、建自动化或导出 3MF；点击「刷新自我介绍」即可获取当前工作室全景汇报。
 
-## Where to interact
+---
 
-The UI currently uses Chinese labels. The exact labels below help you locate controls; the explanations are in English.
+## 二、核心功能模块详解
 
-| Goal | Entry point | Result |
-| --- | --- | --- |
-| Discuss requirements, share references, revise dimensions/appearance | Task-group chat in Codex | Agent updates project files and design versions |
-| Ask about machines, filament, faults and accessories | Sarah chat | Updates device knowledge, material evidence and shopping list |
-| Install tools, diagnose connections, repair the workbench | Mike chat | Updates local configuration and verification records |
-| View projects, models, materials, history and handoffs | PrintLab web workbench | Displays data from the current workspace |
-| Capture a new idea | “新想法” (New idea), then “复制需求到对话” (Copy requirements to chat) | Paste into the task-group chat; the agent creates the project |
-| Start a specific prepared print | Task checks and start control under “待打印” (Prepared prints) | Uses current device state, clear-plate confirmation and task-specific authorization |
+### 1. 总览 & 项目图册 & 资料与经验
+- **总览**：汇聚当前主推作品 3D 卡片、设备实时状态、项目统计与「资料与经验」快捷入口。
+- **项目图册**：按「实用品 / 造型 / 已归档」浏览与搜索作品，进入项目详情可切换版本、交互式 3D 查看模型、下载文件、查阅需求决定与复盘交接，并一键将 `.3mf` 发送至 Bambu Studio。
+- **资料与经验**：集中查阅设备配置卡（`installed.md`）、用户偏好（`profile.md`）、审美记录（`taste.md`）与打印经验（`lessons.md`），所有 AI 会话自动继承，避免重复沟通。
 
-The page displays agent outputs through shared files. Chats handle requirements, tools and project updates. The New idea control produces a prompt to paste; the project enters the gallery only after the agent acts on it.
+### 2. AI 助理顾问（统一全能对话总控）
+- 集成了 3D 打印顾问与工作流设计师的全部能力，支持全站工具调用，并遵循**三级安全权限**：
+  - **L1 只读查询（自动执行）**：查 P1S 实时状态/温度/AMS、抓拍并视觉检查摄像头、查耗材库与自定义预设、查 SD 卡打印历史与分类空间占比、查打印成本账本、查当前盘面可跳过零件、查 AI 监工与自动化状态。
+  - **L2 日常操作（自动执行并输出回执）**：开关机箱照明灯、切换速度档位、调节三路风扇、暂停/继续打印、同步 AMS 耗材、管理料卷与收纳盒、保存自定义耗材、修改 AI 监工与自动化规则、微信测试推送、新建项目/生图/CAD 构建/视觉审查/导出 3MF、记入偏好与经验。
+  - **L3 高风险操作（强制确认卡片）**：停止打印、跳过打印盘零件、删除或按日期清理 SD 卡文件、删除项目/料卷/收纳盒/自动化规则、启动实体打印——**绝不擅自执行**，必须由你在对话卡片上点击确认。
 
-## Create your first object
+### 3. AI 设计台（从想法到 3D 可打印模型）
+- **构思与生图**：描述想法后自动生成概念图与三视图，支持上传或选用已有概念图作为参考图。
+- **参数化建模（CadQuery）**：自动编写并构建 3D 实体，输出 `.glb` / `.stl` / `.step` / `.3mf` 与三视图渲染预览。
+- **多视角 AI 视觉审查**：支持查看全部跨项目历史审查记录，自动发现结构悬浮、壁厚或打印性问题。
+- **一键发送 Bambu Studio**：生成的 `.3mf` 可直接从网页点击发送到本地 Bambu Studio 切片打印。
 
-Create a chat in the same workspace, for example “Task group · Desk headphone hook”, and send:
+### 4. AI 3D 编辑（导入 / 多色解析 / AMS 配色 / 自由斜切拆件）
+- **大文件进度条导入**：支持最高 150 MB 的 `.3mf` / `.stl` / `.glb` 流式上传与解析阶段进度显示，自动识别 Bambu Studio 多色涂色（`paint_color`）并对齐热床网格坐标系。
+- **实时 AMS 配色**：整体上色 0ms 客户端实时预览，不盲目调用 AI 重建；确认满意后点击「确认 AI 上色」或下载确认弹窗后再正式导出多色 `.3mf`。
+- **AI 拆件 & 高自由度自定义斜切**：
+  - 支持 AI 对话按需求自动拆件，也支持在 3D 视图中自由添加切面并通过 **平移（Move）/ 旋转斜切（Rotate）/ 缩放切面范围（Scale）** 精准局部切割。
+  - 采用基于真实网格拓扑的无缝切割算法，自动封口保持水密并生成垂直于切面的连接销/卡扣结构，方便拼装。
+  - 拆件为最终步骤，拆件后锁定整体编辑，如需修改可取消拆件或通过修改日志一键回退历史版本。
 
-> I want a desk headphone hook. Create a PrintLab project and record its purpose plus the desk thickness, available space and headphone weight that I need to measure. Establish requirements first; wait for my measurements before shape concepts. Record Sarah's material/accessory checks and Mike's tool checks in the project assignments. Give me the project ID and gallery entry point.
+### 5. 设备（P1S 直连、跳过零件、实时画面与 AI 炒面监工）
+- **快捷控制**：0ms 乐观响应控制机箱照明灯、四档速度（静音/标准/运动/狂暴）、三路风扇（部件/辅助/腔体）及打印暂停/继续/停止。
+- **打印中「跳过零件」（局部翻车保救）**：多件同盘打印时，自动解析当前 `.3mf` 盘面俯视图与零件清单；单个零件翘边或炒面时可框选或勾选该零件，经不可撤销二次确认后通过 MQTT `skip_objects` 仅跳过故障件，保全其余模型。
+- **实时监控画面**：支持 P1S 机内摄像头实时抓拍与流式预览。
+- **AI 炒面监工**：支持按自定义间隔调用视觉模型（如 `gpt-4.1-mini`）自动巡检打印画面；连续触发异常阈值后可自动暂停 P1S 并通过 **AstrBot 微信推送图文告警**。
 
-The agent uses `printlab new` to create a folder and an ID such as `P001`, then records requirements and assignments. Refresh the page and open it under “项目图册” (Project gallery) to see requirements, files and handoffs. A new project shows “预览待生成” (Preview not yet generated) until real geometry is exported.
+### 6. 耗材库（AMS 同步 & 唯一料卷拖放 & 自定义耗材同步）
+- **拟物分盒视图**：清晰展示 **AMS 在机盒**、**防潮箱/密封盒**、**未拆封库存** 与 **空盘待处理区**（用完自动保留空盘由你决定是否删除；支持自定义增删改收纳盒）。
+- **三方耗材唯一性拖放 & 自动扣料**：将库存料卷直接鼠标拖放到 AMS 槽位，保持全局唯一绑定并将颜色/材质/温度下发同步到 P1S；打印完工后自动从对应料卷扣除消耗克数。
+- **自定义耗材配置双向同步**：支持网页新增、复制与编辑自定义耗材配置，并自动与本地 Mac Bambu Studio 保持一致同步。
 
-One task-group chat can cover every stage of one object. When collaboration is needed, give Sarah or Mike the same project ID and a specific question. Save actual chat entry points in `Context/team.md` and project tasks in `Review/team.md`.
+### 7. 打印历史 & SD 卡分布 & 打印成本账本
+- **打印记录与 SD 卡**：直连读取 P1S SD 卡打印缓存与延时摄影，支持每页 10 / 20 条分页、关键词检索、批量删除、重发 Bambu Studio 与 **延时摄影视频在线倍速播放**。
+- **P1S SD 卡存储分布条**：实时统计 `/cache` 切片模型、`/timelapse` 延时摄影、`/ipcam` 监控录像与缓存日志的空间占比，列出最占空间 Top 8 文件，并支持安全一键清理过期文件（自动保护正在打印的任务）。
+- **打印成本账本（顶部分栏切换）**：
+  - 自动汇总 SD 卡历史、项目任务与手动记账，支持设置各类材料单价（元/kg）、电费（元/度）、P1S 平均功耗（W）与设备折旧。
+  - 支持点击 **「同步切片用量」** 直接从 SD 卡 `.3mf` 提取真实耗材克数与耗时，支持标注「自用 / 代打（含报价与毛利）/ 失败报废 / 测试件」，并一键 **导出 UTF-8 CSV 账单**（Excel 直接打开无乱码）。
 
-## Assignments and handoffs
+### 8. 自动化中心 & 微信双向 AI 控制（AstrBot）
+- **自动化中心**：可视化创建或由 AI 创建定时任务、打印开始/完成提醒、定时关灯、定时发图巡检、耗材余量不足与 SD 卡空间告警规则。
+- **微信双向 AI 控制**：通过 AstrBot 插件在微信直接发送 `/bambu + 自然语言` 指令（如 `/bambu 看一下打印机现在的照片`、`/bambu 把打印机的灯关了`、`/bambu 清理 2026-11-01 之前的延时视频`）或发图让 AI 建模；高危操作需回复微信 6 位确认码执行。
 
-For Sarah:
+### 9. 设备资源 & 购物清单 & 灵感收藏
+- **设备资源**：统一查看 OpenWrt 宿主机数据盘与 P1S SD 卡存储分布，批量清理 3D 编辑导入模型、AI 设计项目文件与临时日志缓存。
+- **购物清单 & 灵感收藏**：管理 3D 打印项目所需的螺丝、磁铁、轴承等非打印配件清单，以及收藏常用参考灵感。
 
-> Take over P001. Run printlab context P001 first. Check suitable materials I already own, accessories to obtain and unresolved facts. Save results in the corresponding records and Review/team.md, then write a handoff.
+---
 
-For Mike:
+## 三、安全边界与移动端提示
 
-> Take over P001 and read the latest handoff. Check local modeling/export tools, repair the current blocker, record actual versions and verification, then save a handoff.
-
-Back in the task group:
-
-> Continue P001. Read the current context, assignments and handoff. Retain confirmed dimensions and appearance, and continue from the next step.
-
-Every chat must point to the same absolute workspace. At session end, use `printlab handoff`; the next session follows `project.json.latest_session`. The current task group coordinates the official version, while collaborators use separate candidate directories.
-
-## Move from design to printing
-
-After requirements are complete, proceed through concepts, three-view selection, actual CAD, comparisons/revisions, colors, final engineering and slicing comparisons. The agent shows results when aesthetic choices or physical measurements are needed. After device connections and material mappings are checked, confirm the exact job and that the plate is clear. Once printing finishes, provide physical photos, measurements and usage feedback for the task group to record.
-
-This repository can establish the workbench, roles, shared records and project continuation. Image generation, CAD, slicing and physical dispatch depend on independently installed tools, account permissions, model and materials. Record each capability's real verification status. See [dependencies](DEPENDENCIES.md), [printing](PRINTING.md) and [language coverage](LANGUAGE.md).
+- **绝不自动启动实体打印**：所有 AI 对话、设计建模、3D 编辑、自动化规则与微信指令均不会擅自开打；实体启动打印必须经明确的热床核对与手动确认。
+- **手机端访问**：局域网内用手机浏览器访问 `http://<局域网宿主机IP>:8018` 即可自动切换移动端布局，底部提供快捷导航栏（总览 / AI 顾问 / 设备 / 耗材库 / 更多），支持单手便捷巡检与控机。

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bs-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0052D9"/>
+      <stop offset="55%" stop-color="#0084FF"/>
+      <stop offset="100%" stop-color="#00C4F0"/>
+    </linearGradient>
+    <linearGradient id="bs-top" x1="16" y1="12" x2="48" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D8F3FF"/>
+    </linearGradient>
+    <linearGradient id="bs-left" x1="16" y1="24" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F4FF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#9BD8FF" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="bs-right" x1="32" y1="24" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8E7FF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#60C5FF" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#bs-bg)"/>
+  <!-- Isometric 3D Print Cube -->
+  <path d="M32 14L48 23.2L32 32.4L16 23.2L32 14Z" fill="url(#bs-top)"/>
+  <path d="M16 23.2L32 32.4V50L16 40.8V23.2Z" fill="url(#bs-left)"/>
+  <path d="M48 23.2L32 32.4V50L48 40.8V23.2Z" fill="url(#bs-right)"/>
+  <!-- Layer lines representing FDM 3D printing -->
+  <path d="M19 30.8L29.2 36.6" stroke="#0052D9" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M19 36.2L29.2 42" stroke="#0052D9" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.45"/>
+  <!-- Nozzle spark diamond on top face -->
+  <path d="M32 19L35.4 23.2L32 27.4L28.6 23.2L32 19Z" fill="#0066E6"/>
+</svg>

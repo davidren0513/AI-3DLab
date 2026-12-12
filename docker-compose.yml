@@ -1,0 +1,43 @@
+services:
+  printlab-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # 设为 1 可在容器内安装无头 Blender、CadQuery 与 Bambu Studio CLI 切片引擎
+        INSTALL_BLENDER: ${PRINTLAB_INSTALL_BLENDER:-0}
+        INSTALL_CAD: ${PRINTLAB_INSTALL_CAD:-0}
+        INSTALL_SLICER: ${PRINTLAB_INSTALL_SLICER:-0}
+    image: printlab-studio:local
+    container_name: printlab-studio
+    restart: unless-stopped
+    ports:
+      # 局域网访问端口，默认 8018；软路由部署建议将 PRINTLAB_BIND_IP 设为局域网 IP（如 192.168.10.1）避免暴露到 WAN
+      - "${PRINTLAB_BIND_IP:-0.0.0.0}:${PRINTLAB_PORT:-8018}:8018"
+    environment:
+      PRINTLAB_ROOT: /app
+      PRINTLAB_STUDIO_HOST: "0.0.0.0"
+      PRINTLAB_STUDIO_PORT: "8018"
+      # 允许局域网私网 IP（10/172.16/192.168/100.64）与 .local/.lan 域名同源访问
+      PRINTLAB_ALLOW_PRIVATE_LAN: ${PRINTLAB_ALLOW_PRIVATE_LAN:-1}
+      # 如使用自定义内网域名或反代地址，可填逗号分隔的主机列表（如 printlab.home:8018,nas.example.com）
+      PRINTLAB_ALLOWED_HOSTS: ${PRINTLAB_ALLOWED_HOSTS:-}
+      # 若前面挂了 Nginx/Caddy/Traefik HTTPS 反向代理，设为 1
+      PRINTLAB_PROXY_HEADERS: ${PRINTLAB_PROXY_HEADERS:-0}
+      # 可选：若局域网内另有 Bambuddy 服务，填入其地址（例：http://192.168.1.50:8017）
+      PRINTLAB_BAMBUDDY_URL: ${PRINTLAB_BAMBUDDY_URL:-}
+      # 可选：也可直接通过环境变量注入 OpenAI 配置（留空则可在 Web「AI 设计台」里保存）
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_TEXT_MODEL: ${OPENAI_TEXT_MODEL:-gpt-4.1}
+      OPENAI_VISION_MODEL: ${OPENAI_VISION_MODEL:-gpt-4.1}
+      OPENAI_IMAGE_MODEL: ${OPENAI_IMAGE_MODEL:-gpt-image-1}
+      # 如局域网宿主机需要 HTTP 代理访问 OpenAI，可按需取消下方注释
+      # HTTP_PROXY: ${HTTP_PROXY:-}
+      # HTTPS_PROXY: ${HTTPS_PROXY:-}
+    volumes:
+      # 持久化你的全部项目、AI 概念图、Taste 选图记录、偏好配置与本机密钥
+      - ./docker-data/Project:/app/Project
+      - ./docker-data/Runtime:/app/Runtime
+      - ./docker-data/Context:/app/Context
+      - ./docker-data/Library:/app/Library

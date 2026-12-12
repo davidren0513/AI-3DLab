@@ -234,8 +234,11 @@ def view(force=False, client_factory=None):
         cached = core.read_json(cache_path, {})
         pid = core.config().get('printer_id')
         if type(pid) is not int:
+            from . import lan_history, lan_printer
+            if lan_printer.is_enabled():
+                return lan_history.view(force=force)
             return {'state': 'unconfigured', 'stale': False, 'items': [],
-                    'message': '连接 Bambuddy 并配置打印机后，这里会显示已捕获的打印历史。'}
+                    'message': '请在「设备 → 局域网直连配置」连接打印机后，刷新查看打印历史。'}
         if cached.get('printer_id') != pid:
             cached = {}
         stamp = timestamp(cached.get('updated_at'))

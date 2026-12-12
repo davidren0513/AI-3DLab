@@ -1,124 +1,174 @@
-# PrintLab
+<p align="center">
+  <img src="Harness/studio/public/logo-full.svg" alt="BambuLab AI 3D Studio" width="320" />
+</p>
 
-English · [简体中文](README.zh-CN.md)
+<h1 align="center">BambuLab AI 3D Studio</h1>
 
-Turn an idea into something you can hold.
+<p align="center">
+  <strong>面向拓竹（Bambu Lab P1S + AMS）的开源全栈 AI 3D 打印工作室</strong><br/>
+  局域网直连 · OpenAI 原生设计建模 · 多色 3MF 斜切拆件 · AI 炒面监工 · 打印中跳过零件 · 拟物耗材库 · 微信双向控机 · 打印成本账本 · Docker 私有化部署
+</p>
 
-PrintLab is the 3D-printing workbench and collaboration workflow AFang (Eric) uses in his E41 video. It is designed for **Mac / Windows + Codex + Bambu Lab printers**. Describe what you want to make, then work with Codex on the design, CAD, slicing comparisons, materials, print records, and physical feedback in one workspace.
+<p align="center">
+  <a href="https://github.com/davidren0513"><img src="https://img.shields.io/badge/Maintainer-David%20Ren%20(@davidren0513)-0066e6?style=flat-square&logo=github" alt="Author" /></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-0ea5e9?style=flat-square" alt="License" /></a>
+  <img src="https://img.shields.io/badge/Docker-OpenWrt%20%2F%20NAS%20%2F%20Linux-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Printer-Bambu%20Lab%20P1S%20%2B%20AMS%20(LAN%20Direct)-10b981?style=flat-square" alt="Printer" />
+  <img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20Three.js%20%2B%20Mobile%20Ready-8b5cf6?style=flat-square" alt="Frontend" />
+</p>
 
-## Watch PrintLab in use
+> **English Summary**: **BambuLab AI 3D Studio** is an open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, and **mobile-first responsive UX**.
 
-[![PrintLab demonstration by AFang EricFang: ChatGPT meets a 3D printer (Chinese audio)](https://i.ytimg.com/vi/q7G8J5Tz0aQ/hqdefault.jpg)](https://www.youtube.com/watch?v=q7G8J5Tz0aQ)
+---
 
-[Watch on YouTube](https://www.youtube.com/watch?v=q7G8J5Tz0aQ) · [Watch on Bilibili · 阿方EricFang](https://www.bilibili.com/video/BV1r1W26hEHg/)
+## 作者与开源致谢
 
-By AFang EricFang. Video language: Chinese. For current dispatch capabilities, use this README and the printing guide.
+- **二次开发与开源维护作者**：**David Ren** — [https://github.com/davidren0513](https://github.com/davidren0513)
+- **上游参考与致谢**：本项目的基础工作空间架构、共享上下文文档规范（`Context/`、`Library/`、`Project/`）以及「绝不自动触发实体打印」的安全审批理念，借鉴参考了开源项目 **[AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)**（原作者：AFangTeam / 阿方 Eric）。
+- **相关开源生态致谢**：[CadQuery](https://github.com/CadQuery/cadquery)、[Blender](https://www.blender.org/)、[Three.js](https://threejs.org/)、[trimesh](https://github.com/mikedh/trimesh)、[AstrBot](https://github.com/AstrBotDevs/AstrBot)、[Bambu Studio](https://github.com/bambulab/BambuStudio)。
 
-> **Acknowledgments and project roles:** Thank you to [Text-to-CAD](https://github.com/earthtojake/text-to-cad) for CAD modeling and viewing tools, [Bambuddy](https://github.com/maziggy/bambuddy) for printer status, filament and print-record management, and [Bambu Studio](https://github.com/bambulab/BambuStudio) for slicing and official print submission. PrintLab contributes the workbench, collaboration workflow and adapters. These third-party tools are maintained by their respective authors, installed independently from their original projects, and governed by their own licenses. See [third-party sources and licenses](docs/DEPENDENCIES.md).
+---
 
-## Get started
+## 基于原版 PrintLab 的全面优化与新增功能总览
 
-On first launch, open **项目图册** (Projects). The gallery is empty and the printer is unconfigured until you add your own.
+相较于原版依赖「桌面端 Codex 对话 + 本地 Bambuddy 服务」的工作台形态，本版本围绕 **「局域网 Docker 独立运行 + 网页/微信一站式掌控 + AI 深度赋能 3D 建模与打印全周期」** 进行了全面重构与功能扩展：
 
-Give the repository URL and this prompt to Codex or another agent with local terminal and filesystem access.
+### 原版 vs 本版核心差异对比
 
-> Install https://github.com/AFangTeam/PrintLab on this computer. Read README.md, AGENTS.md, and docs/AGENT_START.md. Create a persistent workspace, start the workbench, and run the onboarding verification. Create Sarah, the 3D-printing advisor, and Mike, the workflow designer, as chats sharing this workspace, and record their actual setup status. Create a task-group chat when I choose my first object. Install third-party tools independently from their original projects. Tell me the specific actions needed for device information, login, or system permissions. Report the workspace path, workbench URL, role entry points, verified results, and next steps.
+| 能力维度 | 原版 PrintLab | 本版 BambuLab AI 3D Studio（by @davidren0513） |
+| --- | --- | --- |
+| **部署架构** | 依赖 Mac/Windows 本机桌面环境运行 | **原生支持 Docker / OpenWrt 软路由 / NAS 私有化部署**，手机与局域网设备随时访问 |
+| **AI 驱动方式** | 依赖外部 Codex / 桌面 Agent 复制粘贴提示词 | **直接内置 OpenAI API（兼容中转/自定义 Base URL）**，网页端一键刷新并自由切换模型 |
+| **打印机连接** | 需额外安装并对接 Bambuddy 中转服务 | **原生局域网直连（TLS MQTT 8883 + FTPS 990 + TLS Camera 6000）**，配合开发者模式实现全双向控制 |
+| **AI 协作角色** | Sarah + Mike 两个割裂的外部对话提示词 | **重构为统一「AI 助理顾问」内置对话窗口**，集成 40+ 全站工具与 L1/L2/L3 分级确认卡片 |
+| **3D 建模与编辑** | 仅支持外部 Text-to-CAD 生成 | **新增「AI 设计台」+「AI 3D 编辑」**：概念图参考三视图、多色 3MF 解析、0ms AMS 配色、自由 3D 斜切拆件与连接销生成 |
+| **打印监控与保救** | 无摄像头、无炒面检测、无跳过零件 | **新增实时摄像头流 + AI 视觉炒面监工（自动暂停 + 微信图文告警）+ 打印中「跳过零件」** |
+| **耗材管理** | 只读展示列表 | **重构为拟物「耗材库」**：AMS/防潮盒/未拆封/空盘区、鼠标拖放唯一绑定 AMS、完工自动扣料、与 Mac Bambu Studio 双向同步自定义耗材 |
+| **历史、空间与成本** | 仅显示历史记录列表 | **新增分页、批量删除、延时视频在线倍速播放、SD 卡分类占比可视化、宿主机「设备资源」与「打印成本账本 + CSV 导出」** |
+| **远程与自动化** | 无 | **新增「自动化中心」+「AstrBot 微信双向自然语言控机 `/bambu`」**（含发图建模与 6 位确认码安全保护） |
+| **界面与移动端** | 桌面端固定布局、旧英文外部指南链接 | **Crystal Blue 玻璃拟态视觉重构 + 内置交互式中文「使用指南」+ 手机端底部 5 键快捷导航与全站触控适配** |
 
-The repository includes a [PrintLab skill](.agents/skills/printlab/SKILL.md) and a [first-run checklist](docs/FIRST_RUN.md). The interaction guide explains what happens in chat, what happens in the web workbench, and how roles exchange project context. The agent guide provides executable setup steps and completion checks. [User interaction guide](docs/GETTING_STARTED.md) · [Agent onboarding guide](docs/AGENT_START.md)
+---
 
-For a manual installation, prepare Python 3.11+ and Node.js 22+, then run the following commands.
+### 详细新增与优化模块清单
+
+#### 1. 架构重构：OpenAI 原生接入 & Docker / OpenWrt 私有化部署
+- **OpenAI API 原生引擎**（`Harness/printlab/ai.py` / `ai_api.py`）：API Key 以 `0600` 权限仅本地存储于 `Runtime/private/openai.json`，支持一键测试连接、动态拉取并选择文本/代码/图像/视觉模型。
+- **Docker 一键容器化**（`Dockerfile` / `docker-compose.yml` / `docs/DOCKER.md`）：内置 Python 3.12、FastAPI、CadQuery、trimesh、Blender 4.3（无头软件渲染）与 React 19 前端，完美适配 OpenWrt 软路由、群晖/绿联 NAS 与 Linux 服务器。
+- **局域网直连协议栈**（`lan_printer.py` / `lan_history.py` / `lan_camera.py`）：直连 P1S TLS MQTT `8883`（实时遥测与双向控制）、隐式 FTPS `990`（历史/延时视频/3MF 元数据/删除清理）与 TLS Camera `6000`（抓拍与 MJPEG 实时流），网页右上角弹窗一键配置 IP/访问码/序列号。
+
+#### 2. 统一「AI 助理顾问」与三级安全工具体系
+- 合并原「配置与队伍」中的 Sarah 与 Mike 双角色，升级为单一 **「AI 助理顾问」**（`Onboarding.jsx` + `role_tools.py`），自动读取实时设备、AMS、监工、自动化、SD 卡与成本账本状态，支持随时一键刷新全景自我介绍。
+- **40+ 全站工具 + L1/L2/L3 三级权限模型**：
+  - **L1（只读查询）**：自动执行设备状态、摄像头看图、耗材库、自定义预设、SD 卡分类空间、打印成本账本、盘面可跳过零件、监工与自动化查询。
+  - **L2（常规操作）**：自动执行开关灯、调速度/风扇、暂停/继续、AMS 同步、料卷/收纳盒/自定义耗材管理、修改监工与自动化、新建项目/生图/CAD 构建/视觉审查/导出 3MF，并输出可追溯回执与直达按钮。
+  - **L3（高危与物理边界）**：停止打印、跳过零件、删除/按日期清理 SD 卡、删除项目/料卷/规则、启动实体打印，**绝不擅自执行**，强制弹出待确认卡片由人工点击确认。
+
+#### 3. AI 设计台与工作流体验优化
+- API 配置收纳为二级弹窗，保持设计台主区简洁。
+- **三视图生成支持参考已有概念图**，显著提升多视角造型一致性。
+- **多视角视觉审查历史升级**：支持跨项目查看所有历史审查记录，而非仅展示最新一条。
+- **一键发送 Bambu Studio**：生成的 `.3mf` 模型可直接从网页唤起本地 Mac / Windows Bambu Studio 导入切片。
+
+#### 4. 全新「AI 3D 编辑」工作台（导入 / 多色解析 / AMS 配色 / 自由斜切拆件）
+- **150 MB 流式进度导入**（`model_editor.py` / `ModelEditor.jsx`）：磁盘流式分块上传 + 实时上传/解析进度条；零 DOM 字节流解析器轻松处理数百万面大型 `.3mf`（实测 45.5 MB / 388 万面无 OOM 稳定解析），并自动对齐 Z-up 热床坐标系与虚拟热床网格。
+- **Bambu 多色涂色解码**：原生解析 Bambu Studio `paint_color` 四叉树多色属性，导入即还原多色外观。
+- **0ms 实时 AMS 配色**：整体改色即时前端预览，不盲目调用 AI 重建；确认满意后点击「确认 AI 上色」或下载确认弹窗后再生成导出多色 `.3mf`。
+- **AI 拆件 + 高自由度自定义 3D 斜切**：
+  - 支持 AI 对话拆件，也支持在 3D 视图添加多个切面，利用 Three.js `TransformControls` 进行 **平移（Move）/ 旋转斜切（Rotate）/ 缩放切面范围（Scale）** 局部精准切割。
+  - 采用 **Blender `bmesh` 拓扑无缝切割**（`_blender_seam_split`），消除布尔盒假切壁与碎屑，保证每个零件水密封闭，并自动生成垂直于切面的连接销/卡扣。
+  - 拆件作为最后一步自动锁定整体编辑，支持取消拆件或通过修改日志一键回退任意历史版本。
+
+#### 5. 设备快捷控制、实时画面、AI 炒面监工与打印中「跳过零件」
+- **0ms 乐观响应控机**（`DeviceControls.jsx`）：照明灯、四档速度（静音/标准/运动/狂暴）、三路风扇及暂停/继续/停止即时响应。
+- **实时摄像头与 AI 炒面监工**（`DeviceCamera.jsx` / `PrintGuard.jsx` / `print_guard.py`）：支持定时调用视觉模型（如 `gpt-4.1-mini`）巡检打印画面，连续达到异常阈值自动暂停 P1S 并通过 **AstrBot 微信推送图文告警**。
+- **打印中「跳过零件」**（`SkipObjects.jsx` / `lan_printer.skip_objects`）：多件同盘打印时自动解析当前 `.3mf` 的 `slice_info.config` + `plate_1.json` + `plate_1.png`，支持热床俯视图直接框选、列表多选或手动 `identify_id` 兜底，经不可撤销二次确认后按 Bambu 累积协议发送 MQTT `skip_objects` 仅跳过故障件。
+
+#### 6. 拟物「耗材库」& 唯一料卷 AMS 拖放 & 自定义耗材双向同步
+- **拟物分盒视图**（`FilamentLibrary.jsx` / `filament_library.py`）：清晰呈现 **AMS 在机盒**、**防潮箱/密封盒**、**未拆封库存** 与 **空盘待处理区**（用完留存空盘由用户决定是否删除；支持自由增删改收纳盒）。
+- **三方耗材唯一性拖放 & 自动扣料**：鼠标将库存料卷拖入 AMS 槽位即完成唯一绑定，并自动通过 P1S 开发者模式将颜色/材料/温度写入打印机；打印完工自动扣除消耗克数。
+- **自定义耗材双向同步**（`CustomFilamentModal.jsx` / `scripts/sync_bambu_filaments.py`）：支持网页新增、一键复制新建与编辑，自动与 Mac 端 Bambu Studio 保持一致同步。
+
+#### 7. 打印历史升级、SD 卡存储分布细化条与打印成本账本
+- **打印历史增强**（`History.jsx`）：支持每页 10 / 20 条分页、关键词检索、批量删除 SD 卡记录，以及 **延时摄影 `.avi` 在线 0.5×/1×/2× 倍速流式预览**（边下边播 + 本地缓存秒开重播）。
+- **P1S SD 卡存储分布可视化条**（`SdStorageBar.jsx`）：同时展示于「打印历史」与「设备资源」，彩色堆叠条按切片模型、延时摄影、`/ipcam` 监控录像与缓存日志统计占用，展示最占空间 Top 8 文件，支持安全一键清理过期文件（自动保护打印中任务）。
+- **打印成本账本**（`CostLedger.jsx` / `cost_ledger.py` / `ledger_api.py`）：
+  - 可配置各类材料单价（元/kg）、电费（元/度）、P1S 平均功耗（W）与设备折旧；
+  - 支持 **「同步切片用量」** 直接从 SD 卡 `.3mf` 切片头提取真实耗材克数与耗时；
+  - 支持标注 `自用` / `代打（含报价与毛利核算）` / `失败报废` / `测试件`、手动记账，以及 **Excel 兼容 UTF-8 BOM 一键导出 CSV 账单**。
+
+#### 8. 自动化引擎 & AstrBot 微信双向自然语言控制
+- **自动化中心**（`Automations.jsx` / `automations.py`）：支持可视化或对话创建定时关灯、打印开始/完成提醒、定时发图巡检、耗材余量不足与 SD 卡存储预警规则。
+- **AstrBot 微信插件**（`Integrations/astrbot_plugin_bambulab/` + `wechat_bridge.py`）：支持 `/bambu + 自然语言` 快速意图路由与多动作执行（如「看一下打印机现在的照片」「把灯关了」「清理 2026-11-01 之前的延时视频」）、微信发图直接 AI 建模并回传 3D 渲染预览图，高危操作启用微信 6 位确认码安全校验。
+
+#### 9. 设备资源、全新内置「使用指南」与手机端响应式优化
+- **设备资源面板**（`DeviceStorage.jsx` / `storage_api.py`）：宿主机磁盘 + P1S SD 卡双视图，批量清理 3D 编辑导入模型、AI 项目与临时缓存。
+- **内置交互式「使用指南」**（`UserGuide.jsx`）：加入左侧主菜单，支持分类筛选、关键词搜索与一键跳转各功能模块。
+- **手机端全面优化**（`mobile.css`）：`<= 768px` 自动启用底部 5 键毛玻璃快捷栏（总览 / AI 顾问 / 设备 / 耗材库 / 更多）、全高滑出抽屉与背景遮罩、精简吸顶顶栏、防横向溢出与 iOS 防自动放大，逐页优化卡片、按钮网格与聊天窗口体验。
+
+---
+
+## 快速部署
+
+### 方式一：Docker Compose（推荐，支持 OpenWrt 软路由 / NAS / Linux）
 
 ```bash
-git clone https://github.com/AFangTeam/PrintLab.git
-cd PrintLab
+git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
+cd BambuLab-AI-3D-Studio
+cp docker.env.example .env
+# 按需修改 .env 中的 PRINTLAB_BIND_IP 与 PRINTLAB_PORT（默认 8018）
+docker compose up -d --build
+```
+
+启动后浏览器访问 `http://<宿主机IP>:8018`：
+1. 在 **「AI 设计台」→「API 配置」** 填入 OpenAI API Key（或兼容接口地址）；
+2. 在拓竹 P1S 屏幕开启 **设置 → 网络 → 局域网仅限模式 + 开发者模式**；
+3. 在 **「设备」→「局域网直连配置」** 填入 P1S 局域网 IP、8 位访问码与序列号即可开始使用。
+
+更多容器持久化与数据迁移说明见 [Docker 部署指南](docs/DOCKER.md)。
+
+### 方式二：本机直接运行（macOS / Linux）
+
+需要 Python 3.11+ 与 Node.js 22+：
+
+```bash
+git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
+cd BambuLab-AI-3D-Studio
 bash scripts/setup.sh
 bash scripts/start.sh
 ```
 
-Open <http://127.0.0.1:8018>. Setup creates an empty workspace and local configuration. Running it again preserves existing settings. If the system Python is too old, select an interpreter with `PRINTLAB_PYTHON=/path/to/python3 bash scripts/setup.sh`.
+打开 <http://127.0.0.1:8018> 即可使用；详细功能说明见 [使用指南](docs/GETTING_STARTED.md)。
 
-You can also download `PrintLab.zip` from a release. Extract it and open the resulting `PrintLab/` folder in Codex, or use these commands. [Latest release](https://github.com/AFangTeam/PrintLab/releases/latest)
+### 可选扩展：AstrBot 微信双向控制插件
 
-```bash
-curl -fL -o PrintLab.zip https://github.com/AFangTeam/PrintLab/releases/latest/download/PrintLab.zip
-unzip PrintLab.zip
-cd PrintLab
-bash scripts/setup.sh
-bash scripts/start.sh
-```
+仓库内已附带开箱即用的 AstrBot 插件源码：[Integrations/astrbot_plugin_bambulab](Integrations/astrbot_plugin_bambulab)。将该目录放入 AstrBot 插件目录并配置工作室局域网地址、`bridge_token` 与白名单 `UMO` 即可在微信中使用 `/bambu <自然语言>` 控制打印机与 AI 建模。
 
-[Installation guide](docs/SETUP.md) · [Language coverage and contribution policy](docs/LANGUAGE.md)
+---
 
-On Windows, install Python 3.11+ and Node.js 22+, open PowerShell in the repository folder, and run these commands.
+## 安全边界设计
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
-```
+- **绝不自动触发实体打印**：所有 AI 对话、概念图/CAD 建模、3D 拆件编辑、自动化规则与微信指令均不会擅自启动实体打印；启动打印必须由用户在明确核对热床后手动确认。
+- **凭据本地隔离**：OpenAI API Key、P1S 访问码、AstrBot Token 均以 `0600` 权限保存在 `Runtime/private/`（已加入 `.gitignore`），绝不进入 Git 仓库或日志。
+- **全站写入防护**：全部修改类 API 强制校验同源 `Origin` + `X-PrintLab-CSRF` 令牌；高危操作（删除、停打、跳过零件、实体开打）额外要求显式二次确认或微信 6 位确认码。
 
-The Windows guide covers tool paths, verification, and official Studio handoff. [Windows guide](docs/WINDOWS.md)
+---
 
-**Language coverage:** The workbench UI is currently in Chinese. The default README, installation and core agent collaboration guides are in English; some detailed references and project templates remain in Chinese. Your agent can explain them in your preferred language. [Language policy](docs/LANGUAGE.md)
-
-## Three collaboration roles
-
-- **Sarah, 3D-printing advisor** helps track equipment, filament, common problems, and parts. Shopping lists span projects. Adding products to a shopping cart uses Codex browser capabilities after the user authorizes it.
-- **Mike, workflow designer** maintains tool connections, the workbench, and shared procedures. Mike handles installation, versions, interfaces, and workflow problems.
-- **Task group, named after the object** gives each object its own chat and project. Requirements, selected references, source models, slices, and feedback stay together for later sessions.
-
-PrintLab provides context through files and commands. Available models and tools depend on the user's Codex installation. Copy the role prompts to start your own chats. [Role prompts](docs/ROLES.md)
-
-## The workbench
-
-- Project gallery, 3D model previews, and design revisions. Open a project and choose **删除项目** to delete its local folder, prepared entries, and shopping requirements. The workbench shows the project name and ID before asking for permanent deletion.
-- Device status, filament inventory, and captured print history from Bambuddy.
-- Reference collections, personal preferences, and image-selection records.
-- Shared parts lists, stock, and purchasing records.
-- Prepared print packages, material mappings, estimates, task-specific confirmations, and execution receipts.
-
-## History and collection coverage
-
-PrintLab shows print history already captured by Bambuddy and locally maintained inspiration collections. Importing older Bambu Cloud history and MakerWorld account collections is outside the current scope. Preserve existing Handy and cloud needs when choosing a connection mode. Missing archive thumbnails can be recovered from Mac Studio caches or explicitly linked local PNG/3MF files using `history-recover`. [Sync limits](docs/SYNC_TROUBLESHOOTING.md) · [Preview recovery](docs/PREVIEW_RECOVERY.md)
-
-## From idea to physical result
-
-Purpose and dimensions → choose a shape → confirm three views → build CAD → compare revisions → choose colors and materials → compare slices → confirm the exact print → record physical feedback.
-
-For a new shape, the default workflow first selects one concept image, then one of four three-view sets derived from that concept. Small revisions are handled according to their impact, using existing decisions. Text-to-CAD provides modeling and viewing capabilities. Dimensions, interfaces, and assembly still require checks. [Full workflow](Context/workflow.md)
-
-## Supported environment
-
-Mac requires macOS 14+, with Apple Silicon recommended. Windows provides native PowerShell setup, command-line tools, and the browser workbench. The general workbench runs independently. Device status and print history use a separately installed Bambuddy service.
-
-The Mac automated sending helper targets **X2D, Chinese Bambu Studio 02.08.02.61, 0.4 mm, one main AMS filament, the left main nozzle, and one Textured PEI plate**. Other printers, software versions, and multi-material routes need verification in the user's environment. [Printing and compatibility](docs/PRINTING.md)
-
-v0.4.3 adds the offline `dispatch-plan` command to assess the model and feeding route before recommending permissions. Supported A1, A1 mini, P1S and X1 Carbon AMS combinations prefer the Bambuddy queue on Mac or Windows; actual device acceptance still requires on-site validation. Declined permissions, cloud-preserving choices or unsupported combinations use official Studio with manual handoff if automation is unavailable. **PrintLab A1 external-spool automatic dispatch is not yet adapted.** Unknown send outcomes require reconciliation before any route change.
-
-The dedicated Studio GUI helper is macOS-only. Windows users can use an eligible Bambuddy queue route or hand prepared files to official Studio. Setup independently downloads the pinned public file inspector on both systems, and `doctor` exercises it with a disposable file. Complete the printer and material questionnaire before creating a design. [First-run questionnaire](docs/FIRST_RUN.md) · [Connections](docs/CONNECTIONS.md)
-
-The repository includes a PrintLab Agent Skill at `.agents/skills/printlab/SKILL.md`. Open this workspace in a compatible agent and verify that it discovers the skill. Text-to-CAD is installed separately, with pinned-version commands and a modeling smoke test in the CAD guide. [CAD setup](docs/CAD_SETUP.md)
-
-This repository contains the workbench source, original workflow documents, role prompts, and empty project templates. Obtain third-party projects, model weights, Bambu applications, and plugins independently from their original authors. Your own objects live in the local `Project/` directory. [Third-party dependencies](docs/DEPENDENCIES.md)
-
-## Development and verification
+## 开发与测试
 
 ```bash
-Runtime/venv/bin/python scripts/verify_onboarding.py
-Runtime/venv/bin/python -m pytest Harness/tests -q
-node --test Harness/tests/native-inspection.test.mjs
+# 运行核心后端与新增模块单元测试
+Runtime/venv/bin/python -m pytest Harness/tests/test_onboarding.py Harness/tests/test_ai_api.py Harness/tests/test_automations.py Harness/tests/test_filament_library.py Harness/tests/test_wechat_bridge.py Harness/tests/test_model_editor.py Harness/tests/test_phase4.py -v
+
+# 构建前端生产包
 cd Harness/studio && npm run build
 ```
 
-Tests use temporary workspaces and synthetic devices. Read-only integration tests for installed equipment require an explicit `PRINTLAB_LIVE_TEST=1` opt-in. The release verification record documents completed checks, skipped tests, and remaining physical validation. [Verification record](docs/VERIFICATION.md)
+---
 
-## License and attribution
+## 开源许可与署名声明
 
-PrintLab-authored source and documentation use **PolyForm Noncommercial 1.0.0**. Use, modification, and redistribution are permitted for the noncommercial purposes defined by that license. Redistribution must include the license terms and required attribution from `NOTICE.txt`. Commercial use requires separate authorization from AFangTeam.
-
-Original author is **AFangTeam / 阿方 (Eric)**. Independently installed third-party software retains its own license. [License](LICENSE.md) · [Required notices](NOTICE.txt) · [Project](https://github.com/AFangTeam/PrintLab)
-
-## Workflow updates in v0.6.0
-
-Choose a dimension-driven CAD track, an appearance-led design track, or an existing-model import track. Preserve original downloads with `archive-models`, import geometry with `ingest-model`, and keep actual model previews with the controlled revision. An optional function-first workflow validates shared interfaces before styling. Printer-independent lessons are included; personal preferences, inventory, print records and credentials stay local.
-
-Studio diagnosis and approved sending now share the workbench adapter. Existing independently installed X2D native adapters can also be used from the workbench; this does not install an adapter, change printer modes, or extend supported hardware. See [workflow and migration details](docs/WORKFLOW_SYNC.md).
+本项目遵循上游许可协议 **PolyForm Noncommercial License 1.0.0**（详见 [LICENSE.md](LICENSE.md) 与 [NOTICE.txt](NOTICE.txt)）：
+- 允许在非商业用途下自由使用、修改与再发布；再发布时须保留 [LICENSE.md](LICENSE.md) 及 [NOTICE.txt](NOTICE.txt) 中的必要署名声明。
+- **二次开发与增强版作者**：David Ren（[https://github.com/davidren0513](https://github.com/davidren0513)）
+- **上游原作者**：AFangTeam / 阿方（Eric）（[https://github.com/AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)）

@@ -1,18 +1,726 @@
 .onboarding-page { max-width: 1160px; }
 .onboarding-panel { padding: 24px; margin: 20px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
-.onboarding-panel h2 { margin: 0 0 12px; font-size: 20px; }
+.onboarding-panel h2 { margin: 0 0 10px; font-size: 20px; }
 .onboarding-panel p, .onboarding-panel li { line-height: 1.7; }
 .onboarding-panel li + li { margin-top: 8px; }
 .onboarding-panel summary { cursor: pointer; padding: 8px 0; }
 .onboarding-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .onboarding-roles .onboarding-panel { margin: 0; }
-.onboarding-panel dd { margin: 4px 0 16px; overflow-wrap: anywhere; }
+.onboarding-panel dd { margin: 4px 0 12px; overflow-wrap: anywhere; }
 .onboarding-panel dt { color: var(--muted); font-size: 13px; }
 .onboarding-documents { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .onboarding-path, .role-reply { overflow-wrap: anywhere; }
-.role-reply { white-space: pre-wrap; }
-@media (max-width: 700px) {
+.role-reply { font-size: 14px; }
+
+/* Role cards */
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.role-card-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.role-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.role-duties {
+  margin: 0;
+  font-size: 13.5px;
+}
+.role-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.role-msg-count {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.role-intro-details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.role-meta-dl {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+/* Built-in Role Chat Workspace */
+.role-chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.role-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.role-chat-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--faint);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 12px;
+}
+.role-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.role-tab-btn.selected {
+  background: var(--accent);
+  color: #fff;
+}
+.role-chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.role-project-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.role-project-select select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 13px;
+}
+.role-tool-btn {
+  padding: 7px 11px;
+  font-size: 13px;
+}
+
+.role-chat-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.role-chat-banner.warn {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+.role-chat-banner.ok {
+  background: rgba(16, 185, 129, 0.11);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+.role-chat-banner.err {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.role-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--faint);
+  border: 1px solid var(--line);
+}
+.role-chat-empty {
+  text-align: center;
+  padding: 36px 20px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.role-chat-empty h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+}
+.role-chat-empty p {
+  margin: 0;
+  max-width: 560px;
+  font-size: 13.5px;
+}
+
+.role-bubble {
+  max-width: 88%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.role-bubble.user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+}
+.role-bubble.assistant {
+  align-self: flex-start;
+}
+.role-bubble.pending {
+  opacity: 0.78;
+}
+.role-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.role-bubble-meta strong {
+  color: var(--text);
+}
+.role-bubble-body {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.role-bubble-body p:first-child { margin-top: 0; }
+.role-bubble-body p:last-child { margin-bottom: 0; }
+.role-bubble-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+.role-save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.role-save-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.role-quick-prompts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.role-quick-chip {
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-align: left;
+}
+.role-quick-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.role-quick-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.role-chat-composer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.role-chat-composer textarea {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 52px;
+}
+.role-chat-composer button {
+  height: 44px;
+  white-space: nowrap;
+}
+
+@media (max-width: 780px) {
   .onboarding-roles { grid-template-columns: 1fr; }
   .onboarding-panel { padding: 18px; }
   .onboarding-page .page-heading { align-items: flex-start; gap: 18px; flex-direction: column; }
+  .role-bubble { max-width: 100%; }
+  .role-chat-composer { flex-direction: column; align-items: stretch; }
+}
+
+
+/* Tool execution receipts & L3 confirmation cards */
+.role-tools-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--faint, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.role-tools-box summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+  list-style: none;
+}
+
+.role-tool-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-tool-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.role-tool-list li.ok > svg {
+  color: #10b981;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.role-tool-list li.err > svg {
+  color: #ef4444;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.role-level-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.role-level-tag.lvl-l1 {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+
+.role-level-tag.lvl-l2 {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.role-level-tag.lvl-l3 {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.role-tool-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.role-tool-text strong {
+  font-size: 13px;
+}
+
+.role-tool-text span {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.role-tool-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.role-mini-btn {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+/* L3 High-Risk Confirmation Card */
+.role-l3-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.role-l3-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.role-l3-card.status-executed {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.role-l3-card.status-cancelled,
+.role-l3-card.status-expired {
+  border-color: var(--line);
+  background: var(--faint, rgba(148, 163, 184, 0.08));
+  opacity: 0.85;
+}
+
+.role-l3-card.status-failed {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.07);
+}
+
+.role-l3-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.role-l3-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+}
+
+.role-l3-card.status-pending .role-l3-title svg {
+  color: #d97706;
+}
+
+.role-l3-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.role-l3-badge.status-pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+}
+
+.role-l3-badge.status-executed {
+  background: rgba(16, 185, 129, 0.18);
+  color: #047857;
+}
+
+.role-l3-badge.status-cancelled,
+.role-l3-badge.status-expired {
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--muted);
+}
+
+.role-l3-badge.status-failed {
+  background: rgba(239, 68, 68, 0.18);
+  color: #b91c1c;
+}
+
+.role-l3-summary {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.role-l3-details {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.role-l3-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.role-l3-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.role-l3-outcome {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+
+/* Unified AI 助理顾问 Layout Enhancements */
+.advisor-head-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.advisor-hero-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.advisor-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.advisor-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.advisor-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.advisor-title-row h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.advisor-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+
+.advisor-cap-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.advisor-cap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--faint);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.advisor-cap-pill svg {
+  color: var(--accent);
+}
+
+.advisor-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.advisor-side-card {
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.advisor-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.advisor-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.advisor-card-title h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.advisor-card-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.advisor-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.advisor-studio-line {
+  margin: 0;
+  font-size: 14px;
+}
+
+.advisor-wx-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+}
+
+.advisor-wx-umo {
+  overflow-wrap: anywhere;
+}
+
+.advisor-wx-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.advisor-wx-examples code {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--faint);
+  border: 1px solid var(--line);
+}
+
+.advisor-quick-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.advisor-nav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.advisor-nav-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.advisor-collapse {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  font-size: 13px;
+}
+
+.advisor-collapse summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.advisor-collapse ul {
+  margin: 8px 0 0 18px;
+  padding: 0;
+}
+
+@media (max-width: 860px) {
+  .advisor-bottom-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -5,6 +5,9 @@ Library/Devices/*/installed.md
 Library/Devices/*/SlicerProfiles/
 Library/Materials/*.json
 Library/Materials/Evidence/
+Library/Ledger/
+Library/Automations/
+Library/Editor/
 Library/Prepared/
 Library/References/*.json
 Library/References/PrintHistory/
@@ -29,3 +32,4 @@ Harness/macos/Assets/
 .DS_Store
 .env
 .env.*
+/docker-data/

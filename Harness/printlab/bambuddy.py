@@ -22,7 +22,10 @@ from . import core, materials
 class Client:
     def __init__(self, write=False):
         cfg = core.config()
-        base = cfg.get("bambuddy_url", "http://127.0.0.1:8017").rstrip("/")
+        raw_base = cfg.get("bambuddy_url", "http://127.0.0.1:8017")
+        if not isinstance(raw_base, str) or not raw_base.strip():
+            raise core.WorkflowError("Bambuddy service URL is not configured")
+        base = raw_base.strip().rstrip("/")
         parsed = urlparse(base)
         if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password:
             raise core.WorkflowError("Invalid Bambuddy service URL")
@@ -77,9 +80,12 @@ def sanitize_device(raw):
 
 def device():
     pid = core.config().get("printer_id")
-    result = {"state": "unconfigured", "message": "打印机尚未连接；没有实时状态。", "updated_at": None, "printer": None}
     if pid is None:
-        return result
+        from . import lan_printer
+        if lan_printer.is_enabled():
+            return lan_printer.device_status()
+        return {"state": "unconfigured", "message": "打印机尚未连接；没有实时状态。", "updated_at": None, "printer": None}
+    result = {"state": "unconfigured", "message": "打印机尚未连接；没有实时状态。", "updated_at": None, "printer": None}
     client = None
     try:
         client = Client()
