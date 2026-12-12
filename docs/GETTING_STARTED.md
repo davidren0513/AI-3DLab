@@ -73,7 +73,9 @@
 
 ---
 
-## 三、安全边界与移动端提示
+## 三、安全边界、外网访问（ZeroTier）与移动端提示
 
 - **绝不自动启动实体打印**：所有 AI 对话、设计建模、3D 编辑、自动化规则与微信指令均不会擅自开打；实体启动打印必须经明确的热床核对与手动确认。
-- **手机端访问**：局域网内用手机浏览器访问 `http://<局域网宿主机IP>:8018` 即可自动切换移动端布局，底部提供快捷导航栏（总览 / AI 顾问 / 设备 / 耗材库 / 更多），支持单手便捷巡检与控机。
+- **AstrBot 微信双向对接**：在 Docker 部署开源框架 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 后，微信发送 `/sid` 获取 `UMO`，复制仓库 `Integrations/astrbot_plugin_bambulab` 到 AstrBot 插件目录并配置 `studio_url`、`bridge_token`、`allowed_umos`，即可双向收发炒面图文告警与 `/bambu` 自然语言指令。
+- **外网安全访问推荐（ZeroTier 虚拟局域网）**：切勿直接将 `8018` 端口映射到公网。建议在 [ZeroTier Central](https://my.zerotier.com/) 创建私有虚拟局域网，将宿主机与手机/外出电脑加入同一 Network ID 并勾选 `Auth?` 授权，配合 `.env` 中 `PRINTLAB_BIND_IP=0.0.0.0`，手机在 4G/5G 流量下直接访问 `http://<宿主机ZeroTier_IP>:8018` 即可安全远程操控。详细从 0 到 1 操作步骤见 [新手配置指引（docs/BEGINNER_GUIDE.md）](BEGINNER_GUIDE.md)。
+- **手机端访问**：局域网或 ZeroTier 虚拟内网中用手机浏览器访问 `http://<宿主机IP>:8018` 即可自动切换移动端布局，底部提供快捷导航栏（总览 / AI 顾问 / 设备 / 耗材库 / 更多），支持单手便捷巡检与控机。

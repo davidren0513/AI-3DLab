@@ -17,7 +17,9 @@
   <img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20Three.js%20%2B%20Mobile%20Ready-8b5cf6?style=flat-square" alt="Frontend" />
 </p>
 
-> **English Summary**: **BambuLab AI 3D Studio** is an open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, and **mobile-first responsive UX**.
+> **新手必看**：如果你是第一次接触 Docker、拓竹局域网直连、AstrBot 微信对接或 ZeroTier 外网访问，请直接按 **[📘 新手从 0 到 1 完整配置指引（docs/BEGINNER_GUIDE.md）](docs/BEGINNER_GUIDE.md)** 一步步操作，全程保姆级命令与验收检查！
+
+> **English Summary**: **BambuLab AI 3D Studio** is an open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, **ZeroTier remote VPN guidance**, and **mobile-first responsive UX**.
 
 ---
 
@@ -108,24 +110,38 @@
 
 ---
 
-## 快速部署
+## 新手从 0 到 1 快速部署与全套配置
 
-### 方式一：Docker Compose（推荐，支持 OpenWrt 软路由 / NAS / Linux）
+> 完整图文/命令级零基础教程（含 OpenWrt / Linux / NAS 分平台命令、故障排查表）：👉 **[点击阅读 docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md)**
+
+### 前置工具清单
+
+| 工具 / 服务 | 用途 | 推荐说明 |
+| --- | --- | --- |
+| **Docker & Docker Compose** | 运行工作室容器（与 AstrBot） | 支持 OpenWrt 软路由 / 群晖・绿联 NAS / Linux / Mac |
+| **拓竹打印机（P1S + AMS）** | 局域网直连硬件 | 屏幕开启 **仅局域网模式 + 开发者模式** |
+| **OpenAI API Key** | 驱动 AI 顾问、建模、炒面监工与微信路由 | 官方或兼容 OpenAI 协议的中转服务 |
+| **Bambu Studio** | 接收一键发送的 `.3mf` 切片与耗材同步 | 安装于本机 Mac / Windows |
+| **[AstrBot](https://github.com/AstrBotDevs/AstrBot)** | 微信炒面图文推送 + 微信 `/bambu` 双向控机与发图建模 | Docker 一键部署（可选，强烈推荐） |
+| **[ZeroTier](https://www.zerotier.com/)** | 组建私密虚拟局域网，实现外网/手机安全远程访问 | 无需公网 IP 与端口映射（外网访问强烈推荐） |
+
+### 方式一：Docker Compose 部署（推荐，支持 OpenWrt / NAS / Linux）
 
 ```bash
 git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
 cd BambuLab-AI-3D-Studio
 cp docker.env.example .env
-# 按需修改 .env 中的 PRINTLAB_BIND_IP 与 PRINTLAB_PORT（默认 8018）
+# 在 .env 中建议设置：
+#   PRINTLAB_BIND_IP=0.0.0.0        （同时支持物理局域网与 ZeroTier 虚拟网卡）
+#   PRINTLAB_INSTALL_CAD=1          （启用 CadQuery 参数化建模）
+#   PRINTLAB_INSTALL_BLENDER=1      （启用无头渲染与 3D 拓扑无缝斜切拆件）
 docker compose up -d --build
 ```
 
 启动后浏览器访问 `http://<宿主机IP>:8018`：
-1. 在 **「AI 设计台」→「API 配置」** 填入 OpenAI API Key（或兼容接口地址）；
-2. 在拓竹 P1S 屏幕开启 **设置 → 网络 → 局域网仅限模式 + 开发者模式**；
-3. 在 **「设备」→「局域网直连配置」** 填入 P1S 局域网 IP、8 位访问码与序列号即可开始使用。
-
-更多容器持久化与数据迁移说明见 [Docker 部署指南](docs/DOCKER.md)。
+1. **配置 OpenAI 接口**：进入 **「AI 设计台」→「API 配置」** 填入 API Key 与 Base URL，刷新并选择模型；
+2. **开启 P1S 局域网 + 开发者模式**：在打印机屏幕开启 **设置 → 网络 → 仅局域网模式 + 开发者模式**（避免固件 `84033543` 拦截写入）；
+3. **绑定打印机**：进入 **「设备」→「局域网直连配置」** 填入 P1S 局域网 IP、8 位访问码与序列号并测试通过。
 
 ### 方式二：本机直接运行（macOS / Linux）
 
@@ -138,11 +154,39 @@ bash scripts/setup.sh
 bash scripts/start.sh
 ```
 
-打开 <http://127.0.0.1:8018> 即可使用；详细功能说明见 [使用指南](docs/GETTING_STARTED.md)。
+打开 <http://127.0.0.1:8018> 即可使用；更多容器持久化说明见 [Docker 部署指南](docs/DOCKER.md)。
 
-### 可选扩展：AstrBot 微信双向控制插件
+---
 
-仓库内已附带开箱即用的 AstrBot 插件源码：[Integrations/astrbot_plugin_bambulab](Integrations/astrbot_plugin_bambulab)。将该目录放入 AstrBot 插件目录并配置工作室局域网地址、`bridge_token` 与白名单 `UMO` 即可在微信中使用 `/bambu <自然语言>` 控制打印机与 AI 建模。
+### 微信双向对接教程（基于 GitHub 开源项目 AstrBot）
+
+本项目调用 **[AstrBot](https://github.com/AstrBotDevs/AstrBot)** 打通微信告警推送与双向自然语言控机，核心 4 步如下（完整细则见 [新手配置指引 · 第 4 步](docs/BEGINNER_GUIDE.md#五第-4-步对接-astrbot-实现微信告警推送与双向-ai-控机)）：
+
+1. **Docker 部署 AstrBot**（端口 `6185`）：
+   ```bash
+   mkdir -p ~/astrbot/data
+   docker run -d --name astrbot --restart unless-stopped -p 6185:6185 -v ~/astrbot/data:/AstrBot/data soulter/astrbot:latest
+   ```
+2. **接入微信并获取 `UMO`**：在 AstrBot 后台（`http://<宿主机IP>:6185`）接入你的微信平台适配器，随后在微信里给机器人发 `/sid`，复制返回的 **`UMO`** 字符串。
+3. **配置主动告警推送**：在工作室 **「设备」→「AI 炒面监工」** 中开启 AstrBot 推送，填入 AstrBot 地址、AstrBot API Key 与你的 `UMO`，点击「发送测试推送」验证微信收到图文告警。
+4. **安装双向控制插件**：将本仓库的 [Integrations/astrbot_plugin_bambulab](Integrations/astrbot_plugin_bambulab) 复制到 `~/astrbot/data/plugins/` 并 `docker restart astrbot`；在 AstrBot 插件配置中填入：
+   - `studio_url`：`http://<工作室宿主机IP>:8018`
+   - `bridge_token`：从 `./docker-data/Runtime/private/wechat-bridge.json` 中复制
+   - `allowed_umos`：填入你的 `UMO` 白名单
+   
+   配置完成后，即可在微信发送 `/bambu 看一下打印机现在的照片`、`/bambu 把打印机的灯关了`、`/bambu 清理 2026-11-01 之前的延时视频` 或发图让 AI 直接建模！
+
+---
+
+### 外网远程访问推荐：ZeroTier 虚拟局域网
+
+为保障实体打印机与 API Key 安全，**切勿直接将 `8018` 端口映射到公网**。推荐使用免费的 **[ZeroTier](https://www.zerotier.com/)** 创建点对点加密虚拟局域网（完整分平台命令见 [新手配置指引 · 第 5 步](docs/BEGINNER_GUIDE.md#六第-5-步使用-zerotier-组建虚拟局域网外网--手机安全远程访问)）：
+
+1. 登录 [ZeroTier Central](https://my.zerotier.com/) 点击 **Create A Network** 创建私有网络（`Private`），记下 16 位 **Network ID**（默认分配 `10.x` / `192.168.x` 私网段）。
+2. 在工作室宿主机安装 ZeroTier 并加入该 Network ID（支持 OpenWrt `opkg install zerotier`、Linux `zerotier-cli join` 或 NAS Docker 运行 `zerotier/zerotier`），回到网页勾选 **`Auth?`** 批准入网并记下宿主机虚拟 IP（如 `10.147.20.10`）。
+3. 确认工作室 `.env` 中 `PRINTLAB_BIND_IP=0.0.0.0` 且 `PRINTLAB_ALLOW_PRIVATE_LAN=1`（OpenWrt 防火墙需将 `zt*` 接口放行或归入 `lan` 区域）。
+4. 在手机（iOS / Android 搜索 **ZeroTier One**）或外出电脑加入同一 Network ID 并在网页勾选 **`Auth?`** 批准。
+5. 手机打开 4G/5G 流量，浏览器访问 `http://<宿主机ZeroTier虚拟IP>:8018`（建议添加到主屏幕），即可随时随地安全看摄像头、控机、跳过零件与管理账本！
 
 ---
 
