@@ -31,6 +31,6 @@
   <path d="M14.3 26.8L22 31.2" stroke="#0052D9" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.45"/>
   <path d="M24 13.8L26.5 16.9L24 20L21.5 16.9L24 13.8Z" fill="#0066E6"/>
   <!-- Wordmark -->
-  <text x="56" y="24" fill="url(#bf-text)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="18.5" font-weight="800" letter-spacing="-0.02em">BambuLab</text>
-  <text x="57" y="40" fill="#0066E6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="0.14em">AI 3D STUDIO</text>
+  <text x="56" y="24.5" fill="url(#bf-text)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">AI-3DLab</text>
+  <text x="57" y="40" fill="#0066E6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.14em">OPEN 3D PRINT STUDIO</text>
 </svg>

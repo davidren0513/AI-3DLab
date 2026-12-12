@@ -885,7 +885,7 @@ export default function AIStudio({ projectId, projects, onRefresh, onNavigate })
         <div className="empty-state">
           <Sparkles size={34} strokeWidth={1.4} />
           <h3>先新建或选择一个项目</h3>
-          <p>所有 AI 生成的概念图、CAD 代码和审查报告都会按 BambuLab 规范归档在对应项目目录中。</p>
+          <p>所有 AI 生成的概念图、CAD 代码和审查报告都会按 AI-3DLab 规范归档在对应项目目录中。</p>
           <button className="button primary" onClick={() => setNewProjOpen(true)}>
             <Plus size={16} />
             立即新建第一个项目
@@ -1384,14 +1384,14 @@ export default function AIStudio({ projectId, projects, onRefresh, onNavigate })
                             className="button primary"
                             disabled={!!cadBusy || currentRevObj?.built}
                             onClick={handleBuildCad}
-                            title={currentRevObj?.built ? '已构建版本不可重复构建，请先另存或生成新版本' : '运行 BambuLab Build 生成 STL/GLB 与多视角预览'}
+                            title={currentRevObj?.built ? '已构建版本不可重复构建，请先另存或生成新版本' : '运行 AI-3DLab Build 生成 STL/GLB 与多视角预览'}
                           >
                             <Play size={15} />
                             {cadBusy === 'build'
                               ? '构建与渲染中…'
                               : currentRevObj?.built
                                 ? '该版本已构建'
-                                : '执行 BambuLab Build'}
+                                : '执行 AI-3DLab Build'}
                           </button>
                         </div>
                       </div>

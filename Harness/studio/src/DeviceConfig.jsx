@@ -203,7 +203,7 @@ export default function DeviceConfig({ onRefresh }) {
                 <input
                   value={bambuddyUrl}
                   onChange={(e) => setBambuddyUrl(e.target.value)}
-                  placeholder="留空则使用 BambuLab 内置页面"
+                  placeholder="留空则使用 AI-3DLab 内置页面"
                 />
               </label>
             </div>

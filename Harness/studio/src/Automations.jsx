@@ -234,7 +234,7 @@ function defaultAction(type) {
       return {
         type: 'wechat_notify',
         attach_camera: true,
-        message: '📢 BambuLab 自动化提醒：{reason}\n任务：{task}｜进度 {progress}%（{time}）',
+        message: '📢 AI-3DLab 自动化提醒：{reason}\n任务：{task}｜进度 {progress}%（{time}）',
       };
   }
 }

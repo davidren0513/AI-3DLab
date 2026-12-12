@@ -326,7 +326,7 @@ export default function Onboarding({ onNavigate, onDocument }) {
     <div className="onboarding-page">
       <header className="page-heading">
         <div>
-          <span className="eyebrow">AI ASSISTANT · BAMBULAB STUDIO</span>
+          <span className="eyebrow">AI ASSISTANT · AI-3DLAB</span>
           <h1>{ADVISOR_NAME}</h1>
           <p>
             融合 3D 打印顾问与工作室总控的全部能力：实时控机、视觉巡检、耗材与 AMS 管理、AI 建模拆件、自动化、微信联动及成本空间分析，在一个窗口全部搞定。

@@ -1,6 +1,6 @@
 # 新手从 0 到 1 完整配置指引（含 AstrBot 微信对接 & ZeroTier 外网访问）
 
-这份教程面向**完全零基础的新手**，带你从准备工具开始，一步步完成 **BambuLab AI 3D Studio** 的私有化部署、拓竹 P1S 局域网直连、**AstrBot 微信双向 AI 控制与炒面告警推送**，以及通过 **ZeroTier 虚拟局域网**实现手机/外出电脑安全远程访问。
+这份教程面向**完全零基础的新手**，带你从准备工具开始，一步步完成 **AI-3DLab** 的私有化部署、拓竹 P1S 局域网直连、**AstrBot 微信双向 AI 控制与炒面告警推送**，以及通过 **ZeroTier 虚拟局域网**实现手机/外出电脑安全远程访问。
 
 > 作者：**David Ren**（[github.com/davidren0513](https://github.com/davidren0513)） · 上游架构参考：[AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)
 
@@ -21,14 +21,14 @@
 
 ---
 
-## 二、第 1 步：用 Docker 部署 BambuLab AI 3D Studio
+## 二、第 1 步：用 Docker 部署 AI-3DLab
 
 ### 1. 拉取代码并创建环境配置文件
 SSH 登录你的宿主机（OpenWrt 软路由 / NAS / Linux），执行：
 
 ```bash
-git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
-cd BambuLab-AI-3D-Studio
+git clone https://github.com/davidren0513/AI-3DLab.git
+cd AI-3DLab
 cp docker.env.example .env
 ```
 
@@ -60,7 +60,7 @@ docker ps --filter name=printlab-studio
 看到状态显示 `Up ... (healthy)` 后，在局域网浏览器打开：
 `http://<你的宿主机IP>:8018`
 
-**本步验收标准**：浏览器能正常打开 **BambuLab AI 3D Studio** 首页，左上角显示蓝青色立方体 Logo。
+**本步验收标准**：浏览器能正常打开 **AI-3DLab** 首页，左上角显示蓝青色立方体 Logo。
 
 ---
 
@@ -133,7 +133,7 @@ docker run -d \
 
 ### 4.3 开启 AstrBot 主动推送（用于炒面告警 & 自动化通知）
 1. 在 AstrBot 后台 **「系统设置 / API 设置」** 中查看或生成一个 **AstrBot API Key**（部分版本可在 AstrBot 配置文件或管理端 API 密钥页找到）。
-2. 回到 **BambuLab AI 3D Studio**，点击 **「设备」→「AI 炒面监工」→「监工与推送配置」**：
+2. 回到 **AI-3DLab**，点击 **「设备」→「AI 炒面监工」→「监工与推送配置」**：
    - 视觉检测模型：推荐选 `gpt-4.1-mini`（便宜、速度快、识别炒面准确）
    - 开启 **「AstrBot 微信推送」**
    - **AstrBot 地址**：填 `http://<AstrBot宿主机IP>:6185`
@@ -158,7 +158,7 @@ docker run -d \
    ```bash
    docker restart astrbot
    ```
-4. 打开 AstrBot 后台 **「插件管理」**，找到 **「BambuLab 3D 打印工作室助手（`astrbot_plugin_bambulab`）」**，点击 **配置**：
+4. 打开 AstrBot 后台 **「插件管理」**，找到 **「AI-3DLab 3D 打印工作室助手（`astrbot_plugin_bambulab`）」**，点击 **配置**：
    - `studio_url`：填 `http://<工作室宿主机IP>:8018`（若两者在同一台宿主机，也可填宿主机局域网 IP）
    - `bridge_token`：粘贴刚刚查到的 `bridge_token`
    - `allowed_umos`：添加你的 `UMO`（**安全必填**，留空将拒绝所有人访问）

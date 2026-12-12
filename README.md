@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="Harness/studio/public/logo-full.svg" alt="BambuLab AI 3D Studio" width="320" />
+  <img src="Harness/studio/public/logo-full.svg" alt="AI-3DLab" width="320" />
 </p>
 
-<h1 align="center">BambuLab AI 3D Studio</h1>
+<h1 align="center">AI-3DLab</h1>
 
 <p align="center">
-  <strong>面向拓竹（Bambu Lab P1S + AMS）的开源全栈 AI 3D 打印工作室</strong><br/>
+  <strong>开源全栈 AI 3D 打印工作室（原生适配拓竹 Bambu Lab P1S + AMS 局域网直连）</strong><br/>
   局域网直连 · OpenAI 原生设计建模 · 多色 3MF 斜切拆件 · AI 炒面监工 · 打印中跳过零件 · 拟物耗材库 · 微信双向控机 · 打印成本账本 · Docker 私有化部署
 </p>
 
@@ -19,7 +19,7 @@
 
 > **新手必看**：如果你是第一次接触 Docker、拓竹局域网直连、AstrBot 微信对接或 ZeroTier 外网访问，请直接按 **[📘 新手从 0 到 1 完整配置指引（docs/BEGINNER_GUIDE.md）](docs/BEGINNER_GUIDE.md)** 一步步操作，全程保姆级命令与验收检查！
 
-> **English Summary**: **BambuLab AI 3D Studio** is an open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, **ZeroTier remote VPN guidance**, and **mobile-first responsive UX**.
+> **English Summary**: **AI-3DLab** is an independent, open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab) (not affiliated with Bambu Lab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, **ZeroTier remote VPN guidance**, and **mobile-first responsive UX**.
 
 ---
 
@@ -37,7 +37,7 @@
 
 ### 原版 vs 本版核心差异对比
 
-| 能力维度 | 原版 PrintLab | 本版 BambuLab AI 3D Studio（by @davidren0513） |
+| 能力维度 | 原版 PrintLab | 本版 AI-3DLab（by @davidren0513） |
 | --- | --- | --- |
 | **部署架构** | 依赖 Mac/Windows 本机桌面环境运行 | **原生支持 Docker / OpenWrt 软路由 / NAS 私有化部署**，手机与局域网设备随时访问 |
 | **AI 驱动方式** | 依赖外部 Codex / 桌面 Agent 复制粘贴提示词 | **直接内置 OpenAI API（兼容中转/自定义 Base URL）**，网页端一键刷新并自由切换模型 |
@@ -128,8 +128,8 @@
 ### 方式一：Docker Compose 部署（推荐，支持 OpenWrt / NAS / Linux）
 
 ```bash
-git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
-cd BambuLab-AI-3D-Studio
+git clone https://github.com/davidren0513/AI-3DLab.git
+cd AI-3DLab
 cp docker.env.example .env
 # 在 .env 中建议设置：
 #   PRINTLAB_BIND_IP=0.0.0.0        （同时支持物理局域网与 ZeroTier 虚拟网卡）
@@ -148,8 +148,8 @@ docker compose up -d --build
 需要 Python 3.11+ 与 Node.js 22+：
 
 ```bash
-git clone https://github.com/davidren0513/BambuLab-AI-3D-Studio.git
-cd BambuLab-AI-3D-Studio
+git clone https://github.com/davidren0513/AI-3DLab.git
+cd AI-3DLab
 bash scripts/setup.sh
 bash scripts/start.sh
 ```
@@ -216,3 +216,4 @@ cd Harness/studio && npm run build
 - 允许在非商业用途下自由使用、修改与再发布；再发布时须保留 [LICENSE.md](LICENSE.md) 及 [NOTICE.txt](NOTICE.txt) 中的必要署名声明。
 - **二次开发与增强版作者**：David Ren（[https://github.com/davidren0513](https://github.com/davidren0513)）
 - **上游原作者**：AFangTeam / 阿方（Eric）（[https://github.com/AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)）
+- **商标免责声明**：`AI-3DLab` 为独立开源社区项目，与 Bambu Lab（拓竹科技）无官方隶属、授权或赞助关系；文中提及的 Bambu Lab、P1S、AMS、Bambu Studio 等商标均归其各自所有者所有。

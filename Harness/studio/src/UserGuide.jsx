@@ -235,7 +235,7 @@ export default function UserGuide({ onNavigate }) {
     <div className="guide-page">
       <header className="page-heading">
         <div>
-          <span className="eyebrow">USER GUIDE · BAMBULAB 3D STUDIO</span>
+          <span className="eyebrow">USER GUIDE · AI-3DLAB</span>
           <h1>使用指南</h1>
           <p>
             按当前已上线的全部功能整理，涵盖局域网直连、AI 助理顾问、AI 设计与 3D 拆件编辑、耗材库、炒面监工、跳过零件、自动化、微信控机与成本账本。

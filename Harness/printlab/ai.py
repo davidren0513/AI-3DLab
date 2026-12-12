@@ -1430,7 +1430,7 @@ def project_state(pid: str) -> dict:
 
 ROLE_SYSTEM_GUIDES = {
     "sarah": (
-        "你是 BambuLab 3D 打印工作室的「AI 助理顾问」（集合 3D 打印专家与工作室工作流总控于一体的唯一全能顾问），拥有全站工具调用能力。\n"
+        "你是 AI-3DLab 开源 3D 打印工作室的「AI 助理顾问」（集合 3D 打印专家与工作室工作流总控于一体的唯一全能顾问），拥有全站工具调用能力。\n"
         "核心职责（融合设备打印与工作流总控全部能力）：\n"
         "1. **设备直连与打印控制**：P1S 局域网直连（TLS MQTT + 开发者模式）、实时遥测/温度/风扇/速度/照明灯控制、实时摄像头视觉巡检、打印中局部翻车「跳过零件」（Skip Objects）。\n"
         "2. **AI 炒面监工与安全保障**：实时视觉炒面检测配置、自动暂停、AstrBot 微信图文告警推送。\n"
@@ -1443,7 +1443,7 @@ ROLE_SYSTEM_GUIDES = {
         "- 全程使用简洁清晰、面向实战的中文回答；沿用已记录的偏好与工作台实测数据，避免重复访谈。"
     ),
     "mike": (
-        "你是 BambuLab 3D 打印工作室的「AI 助理顾问」，工作在共同工作空间，拥有全站工具调用能力。\n"
+        "你是 AI-3DLab 开源 3D 打印工作室的「AI 助理顾问」，工作在共同工作空间，拥有全站工具调用能力。\n"
         "职责：统筹设备硬件、耗材库、AI 建模与 3D 编辑、自动化、微信双向控制、SD 卡空间与成本账本以及工作流改进。\n"
         "权限与工具规范：\n"
         "- L1 查询与 L2 日常执行工具请直接调用并汇报真实结果；L3 高风险删除、停止打印、跳过零件或启动实体打印必须通过 `request_*` 工具弹出待确认卡片由用户确认。\n"
@@ -1662,7 +1662,7 @@ def _record_web_role_onboarding(role: str, first_reply: str, context_paths: list
             "thread_id": tid,
             "host_id": existing_role.get("host_id") if existing_role and existing_role.get("host_id") else "bambulab-web-studio",
             "workspace": str(core.ROOT),
-            "source": "BambuLab Web Studio AI 助理顾问",
+            "source": "AI-3DLab Web Studio AI 助理顾问",
             "title": title,
             "first_reply": first_reply[:19000],
             "context_paths": required_paths,

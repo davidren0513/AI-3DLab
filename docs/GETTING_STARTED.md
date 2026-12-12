@@ -1,6 +1,6 @@
-# BambuLab AI 3D Studio 使用指南
+# AI-3DLab 使用指南
 
-欢迎使用 **BambuLab AI 3D Studio**！这是一套由 [David Ren (@davidren0513)](https://github.com/davidren0513) 深度重构与开源维护、面向拓竹（Bambu Lab P1S + AMS）局域网直连、OpenAI 驱动与 Docker 私有化部署的全流程 3D 打印设计、编辑、监控与资产管理工作台。
+欢迎使用 **AI-3DLab**！这是一套由 [David Ren (@davidren0513)](https://github.com/davidren0513) 深度重构与开源维护、支持拓竹（Bambu Lab P1S + AMS）局域网直连、OpenAI 驱动与 Docker 私有化部署的全流程 3D 打印设计、编辑、监控与资产管理工作台。
 
 > **开源借鉴与致谢**：本项目的部分基础工作空间架构、共享上下文文档规范（`Context/`、`Library/`、`Project/`）以及「绝不自动触发实体打印」的安全审批理念，借鉴参考了 GitHub 开源项目 [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)。在此基础上，本工作室深度重构并扩展了局域网直连控制、OpenAI 原生设计台、多色 3MF 解析与高自由度 3D 斜切拆件、AI 炒面视觉监工、拟物耗材库与唯一料卷 AMS 绑定、自动化引擎、AstrBot 微信双向自然语言控机、设备资源与 SD 卡空间分析、打印成本账本与打印中跳过零件等完整功能。
 
