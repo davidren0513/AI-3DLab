@@ -615,10 +615,41 @@ def _bind_custom_profile(sp: dict, slicer_profile: str | None = None, tray_info_
         _apply_slicer_profile_metadata(sp, sp.get("tray_info_idx"))
 
 
+def _normalize_color_hexes(raw_hexes: list[str] | None, primary_hex: str) -> list[str]:
+    out: list[str] = []
+    if isinstance(raw_hexes, list):
+        for item in raw_hexes[:8]:
+            if item is None:
+                continue
+            s = str(item).strip()
+            if not s:
+                continue
+            nh = _normalize_hex(s)
+            if not out or out[-1] != nh:
+                out.append(nh)
+    if not out:
+        out = [primary_hex]
+    return out
+
+
+def _normalize_color_style(raw_style: str | None, color_hexes: list[str]) -> str:
+    allowed = {"solid", "dual", "multi", "silk", "matte", "translucent", "marble", "sparkle", "glow"}
+    val = (raw_style or "").strip().lower()
+    if val in allowed:
+        return val
+    if len(color_hexes) >= 3:
+        return "multi"
+    if len(color_hexes) == 2:
+        return "dual"
+    return "solid"
+
+
 def add_spool(
     *,
     material: str,
     color_hex: str,
+    color_hexes: list[str] | None = None,
+    color_style: str | None = None,
     color_name: str = "",
     brand: str = "",
     subtype: str = "",
@@ -636,6 +667,9 @@ def add_spool(
 ) -> dict:
     mat = _normalize_material(material)
     chex = _normalize_hex(color_hex)
+    chex_list = _normalize_color_hexes(color_hexes, chex)
+    chex = chex_list[0]
+    cstyle = _normalize_color_style(color_style, chex_list)
     cname = (color_name or "").strip() or _guess_color_name(chex)
     nom = float(nominal_weight_g or 1000.0)
     if not math.isfinite(nom) or nom <= 0 or nom > 10000:
@@ -681,6 +715,8 @@ def add_spool(
             "material": mat,
             "subtype": clean_sub,
             "color_hex": chex,
+            "color_hexes": chex_list,
+            "color_style": cstyle,
             "color_name": cname,
             "nominal_weight_g": nom,
             "remaining_grams": rem_g,
@@ -732,6 +768,8 @@ def update_spool(
     material: str | None = None,
     subtype: str | None = None,
     color_hex: str | None = None,
+    color_hexes: list[str] | None = None,
+    color_style: str | None = None,
     color_name: str | None = None,
     box_id: str | None = None,
     nominal_weight_g: float | None = None,
@@ -757,6 +795,15 @@ def update_spool(
             sp["subtype"] = subtype.strip()
         if color_hex is not None and color_hex.strip():
             sp["color_hex"] = _normalize_hex(color_hex)
+            if color_hexes is None:
+                sp["color_hexes"] = [sp["color_hex"]]
+        if color_hexes is not None:
+            norm_list = _normalize_color_hexes(color_hexes, sp.get("color_hex") or "#94A3B8")
+            sp["color_hexes"] = norm_list
+            sp["color_hex"] = norm_list[0]
+        if color_style is not None or color_hexes is not None or color_hex is not None:
+            cur_list = sp.get("color_hexes") if isinstance(sp.get("color_hexes"), list) else [sp.get("color_hex") or "#94A3B8"]
+            sp["color_style"] = _normalize_color_style(color_style, cur_list)
         if color_name is not None and color_name.strip():
             sp["color_name"] = color_name.strip()
         if nominal_weight_g is not None:

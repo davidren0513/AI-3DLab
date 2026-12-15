@@ -27,128 +27,256 @@ import './filament-library.css';
 
 const COLOR_CATEGORIES = [
   {
-    id: 'neutral',
-    label: '黑白灰',
+    id: 'pla_basic',
+    label: 'PLA Basic',
     colors: [
-      { name: '玉石白', hex: '#FFFFFF' },
-      { name: '象牙白', hex: '#EAE3D2' },
-      { name: '暖米白', hex: '#F5EBD6' },
-      { name: '浅银灰', hex: '#D1D5DB' },
-      { name: '金属银', hex: '#9CA3AF', bg: 'linear-gradient(135deg, #E5E7EB 0%, #9CA3AF 55%, #6B7280 100%)' },
-      { name: '深空灰', hex: '#64748B' },
-      { name: '炭黑', hex: '#1F2329' },
-      { name: '哑光黑', hex: '#111317' },
+      { name: '玉石白', hex: '#FFFFFF', hexes: ['#FFFFFF'], style: 'solid' },
+      { name: '浅灰', hex: '#D1D3D5', hexes: ['#D1D3D5'], style: 'solid' },
+      { name: '灰', hex: '#8E9089', hexes: ['#8E9089'], style: 'solid' },
+      { name: '蓝灰', hex: '#5B6579', hexes: ['#5B6579'], style: 'solid' },
+      { name: '深灰', hex: '#545454', hexes: ['#545454'], style: 'solid' },
+      { name: '黑', hex: '#000000', hexes: ['#000000'], style: 'solid' },
+      { name: '银', hex: '#A6A9AA', hexes: ['#A6A9AA'], style: 'silk' },
+      { name: '金', hex: '#E4BD68', hexes: ['#E4BD68'], style: 'silk' },
+      { name: '古铜', hex: '#847D48', hexes: ['#847D48'], style: 'silk' },
+      { name: '米白', hex: '#F7E6DE', hexes: ['#F7E6DE'], style: 'solid' },
+      { name: '棕', hex: '#9D432C', hexes: ['#9D432C'], style: 'solid' },
+      { name: '可可棕', hex: '#6F5034', hexes: ['#6F5034'], style: 'solid' },
+      { name: '拓竹绿', hex: '#00AE42', hexes: ['#00AE42'], style: 'solid' },
+      { name: '亮绿', hex: '#BECF00', hexes: ['#BECF00'], style: 'solid' },
+      { name: '槲寄生绿', hex: '#3F8E43', hexes: ['#3F8E43'], style: 'solid' },
+      { name: '青绿', hex: '#00B1B7', hexes: ['#00B1B7'], style: 'solid' },
+      { name: '天青', hex: '#0086D6', hexes: ['#0086D6'], style: 'solid' },
+      { name: '钴蓝', hex: '#0056B8', hexes: ['#0056B8'], style: 'solid' },
+      { name: '深蓝', hex: '#0A2989', hexes: ['#0A2989'], style: 'solid' },
+      { name: '紫', hex: '#5E43B7', hexes: ['#5E43B7'], style: 'solid' },
+      { name: '靛蓝紫', hex: '#482960', hexes: ['#482960'], style: 'solid' },
+      { name: '品红', hex: '#EC008C', hexes: ['#EC008C'], style: 'solid' },
+      { name: '桃红', hex: '#F5547C', hexes: ['#F5547C'], style: 'solid' },
+      { name: '粉', hex: '#F55A74', hexes: ['#F55A74'], style: 'solid' },
+      { name: '红', hex: '#C12E1F', hexes: ['#C12E1F'], style: 'solid' },
+      { name: '栗红', hex: '#9D2235', hexes: ['#9D2235'], style: 'solid' },
+      { name: '橙', hex: '#FF6A13', hexes: ['#FF6A13'], style: 'solid' },
+      { name: '南瓜橙', hex: '#FF9016', hexes: ['#FF9016'], style: 'solid' },
+      { name: '向日葵黄', hex: '#FEC600', hexes: ['#FEC600'], style: 'solid' },
+      { name: '黄', hex: '#F4EE2A', hexes: ['#F4EE2A'], style: 'solid' },
     ],
   },
   {
-    id: 'warm',
-    label: '红橙粉',
+    id: 'pla_matte',
+    label: 'PLA Matte 哑光',
     colors: [
-      { name: '烈焰红', hex: '#F72323' },
-      { name: '中国红', hex: '#D92626' },
-      { name: '绯红', hex: '#B91C1C' },
-      { name: '酒红', hex: '#7F1D1D' },
-      { name: '砖红', hex: '#B85042' },
-      { name: '活力橙', hex: '#F97316' },
-      { name: '南瓜橙', hex: '#EA580C' },
-      { name: '蜜桃粉', hex: '#FDA4AF' },
-      { name: '珊瑚粉', hex: '#FB7185' },
-      { name: '樱花粉', hex: '#F472B6' },
-      { name: '玫红', hex: '#DB2777' },
+      { name: '象牙白', hex: '#FFFFFF', hexes: ['#FFFFFF'], style: 'matte' },
+      { name: '骨白', hex: '#CBC6B8', hexes: ['#CBC6B8'], style: 'matte' },
+      { name: '沙漠黄', hex: '#E8DBB7', hexes: ['#E8DBB7'], style: 'matte' },
+      { name: '拿铁棕', hex: '#D3B7A7', hexes: ['#D3B7A7'], style: 'matte' },
+      { name: '焦糖棕', hex: '#AE835B', hexes: ['#AE835B'], style: 'matte' },
+      { name: '陶土红', hex: '#B15533', hexes: ['#B15533'], style: 'matte' },
+      { name: '深棕', hex: '#7D6556', hexes: ['#7D6556'], style: 'matte' },
+      { name: '黑巧棕', hex: '#4D3324', hexes: ['#4D3324'], style: 'matte' },
+      { name: '炭黑', hex: '#1C1E21', hexes: ['#1C1E21'], style: 'matte' },
+      { name: '水泥灰', hex: '#757575', hexes: ['#757575'], style: 'matte' },
+      { name: '火山灰', hex: '#9B9EA0', hexes: ['#9B9EA0'], style: 'matte' },
+      { name: '猩红', hex: '#DE4343', hexes: ['#DE4343'], style: 'matte' },
+      { name: '暗红', hex: '#BB3D43', hexes: ['#BB3D43'], style: 'matte' },
+      { name: '梅子红', hex: '#950051', hexes: ['#950051'], style: 'matte' },
+      { name: '樱花粉', hex: '#E8AFCF', hexes: ['#E8AFCF'], style: 'matte' },
+      { name: '丁香紫', hex: '#AE96D4', hexes: ['#AE96D4'], style: 'matte' },
+      { name: '橘子橙', hex: '#F99963', hexes: ['#F99963'], style: 'matte' },
+      { name: '柠檬黄', hex: '#F7D959', hexes: ['#F7D959'], style: 'matte' },
+      { name: '苹果绿', hex: '#C2E189', hexes: ['#C2E189'], style: 'matte' },
+      { name: '草绿', hex: '#61C680', hexes: ['#61C680'], style: 'matte' },
+      { name: '深绿', hex: '#68724D', hexes: ['#68724D'], style: 'matte' },
+      { name: '冰川蓝', hex: '#A3D8E1', hexes: ['#A3D8E1'], style: 'matte' },
+      { name: '天空蓝', hex: '#56B7E6', hexes: ['#56B7E6'], style: 'matte' },
+      { name: '海蓝', hex: '#0078BF', hexes: ['#0078BF'], style: 'matte' },
+      { name: '藏青', hex: '#042F56', hexes: ['#042F56'], style: 'matte' },
     ],
   },
   {
-    id: 'earth',
-    label: '黄棕金',
+    id: 'pla_silk',
+    label: 'PLA Silk 丝绸',
     colors: [
-      { name: '奶油黄', hex: '#FDE68A' },
-      { name: '柠檬黄', hex: '#FACC15' },
-      { name: '向日葵黄', hex: '#EAB308' },
-      { name: '丝绸金', hex: '#D4A838', bg: 'linear-gradient(135deg, #FDE68A 0%, #D4A838 55%, #926B1B 100%)' },
-      { name: '香槟金', hex: '#D8C18D', bg: 'linear-gradient(135deg, #F5ECD7 0%, #D8C18D 60%, #A98E55 100%)' },
-      { name: '古铜金', hex: '#B47B38', bg: 'linear-gradient(135deg, #E2B072 0%, #B47B38 58%, #74491A 100%)' },
-      { name: '玫瑰金', hex: '#D49A9A', bg: 'linear-gradient(135deg, #F3D1D1 0%, #D49A9A 58%, #9C6262 100%)' },
-      { name: '浅杏肤色', hex: '#EBC8A4' },
-      { name: '奶茶棕', hex: '#B58963' },
-      { name: '木纹棕', hex: '#9C6B3F' },
-      { name: '巧克力棕', hex: '#5C3A21' },
+      { name: '丝绸白', hex: '#F2F4F7', hexes: ['#F2F4F7'], style: 'silk' },
+      { name: '丝绸银', hex: '#C8CDD0', hexes: ['#C8CDD0'], style: 'silk' },
+      { name: '丝绸钛灰', hex: '#5E646C', hexes: ['#5E646C'], style: 'silk' },
+      { name: '丝绸金', hex: '#F4A925', hexes: ['#F4A925'], style: 'silk' },
+      { name: '丝绸香槟金', hex: '#DFC99B', hexes: ['#DFC99B'], style: 'silk' },
+      { name: '丝绸古铜', hex: '#5E4B3C', hexes: ['#5E4B3C'], style: 'silk' },
+      { name: '丝绸玫瑰金', hex: '#BA9594', hexes: ['#BA9594'], style: 'silk' },
+      { name: '丝绸糖果红', hex: '#D02727', hexes: ['#D02727'], style: 'silk' },
+      { name: '丝绸红', hex: '#A81E2B', hexes: ['#A81E2B'], style: 'silk' },
+      { name: '丝绸粉', hex: '#F7ADA6', hexes: ['#F7ADA6'], style: 'silk' },
+      { name: '丝绸紫', hex: '#8671CB', hexes: ['#8671CB'], style: 'silk' },
+      { name: '丝绸蓝', hex: '#008BDA', hexes: ['#008BDA'], style: 'silk' },
+      { name: '丝绸薄荷绿', hex: '#96DCB9', hexes: ['#96DCB9'], style: 'silk' },
+      { name: '丝绸糖果绿', hex: '#018814', hexes: ['#018814'], style: 'silk' },
     ],
   },
   {
-    id: 'green',
-    label: '绿青',
+    id: 'pla_silk_dual',
+    label: '丝绸双色/多色',
     colors: [
-      { name: '嫩芽绿', hex: '#84CC16' },
-      { name: '草绿', hex: '#22C55E' },
-      { name: '拓竹绿', hex: '#00AE42' },
-      { name: '抹茶绿', hex: '#6B9E78' },
-      { name: '军绿', hex: '#4D6344' },
-      { name: '森林绿', hex: '#166534' },
-      { name: '薄荷青', hex: '#2DD4BF' },
-      { name: '蒂芙尼青', hex: '#14B8A6' },
-      { name: '湖水青', hex: '#0891B2' },
+      { name: '丝绸金银双色', hex: '#F4A925', hexes: ['#F4A925', '#C8CDD0'], style: 'dual' },
+      { name: '丝绸红金双色', hex: '#D02727', hexes: ['#D02727', '#F4A925'], style: 'dual' },
+      { name: '丝绸蓝粉（夏威夷蓝）', hex: '#0077D6', hexes: ['#0077D6', '#F45B9A'], style: 'dual' },
+      { name: '丝绸紫铜（午夜烈焰）', hex: '#6D28D9', hexes: ['#6D28D9', '#C2592A'], style: 'dual' },
+      { name: '丝绸红绿（天鹅绒日食）', hex: '#C81E2B', hexes: ['#C81E2B', '#15803D'], style: 'dual' },
+      { name: '丝绸孔雀蓝绿', hex: '#0066CC', hexes: ['#0066CC', '#00AE68'], style: 'dual' },
+      { name: '丝绸蓝紫双色', hex: '#2563EB', hexes: ['#2563EB', '#9333EA'], style: 'dual' },
+      { name: '丝绸黑金双色', hex: '#1F2329', hexes: ['#1F2329', '#E4B83A'], style: 'dual' },
+      { name: '丝绸黑红双色', hex: '#1F2329', hexes: ['#1F2329', '#DC2626'], style: 'dual' },
+      { name: '丝绸黑蓝双色', hex: '#1F2329', hexes: ['#1F2329', '#2563EB'], style: 'dual' },
+      { name: '丝绸绿金双色', hex: '#16A34A', hexes: ['#16A34A', '#EAB308'], style: 'dual' },
+      { name: '丝绸霓虹三色', hex: '#EF4444', hexes: ['#EF4444', '#FACC15', '#2563EB'], style: 'multi' },
+      { name: '丝绸粉紫蓝渐变', hex: '#F472B6', hexes: ['#F472B6', '#C084FC', '#38BDF8'], style: 'multi' },
+      { name: '丝绸彩虹多色', hex: '#EF4444', hexes: ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7'], style: 'multi' },
     ],
   },
   {
-    id: 'cool',
-    label: '蓝紫',
+    id: 'pla_special',
+    label: '金属/星空/夜光/木纹',
     colors: [
-      { name: '冰川蓝', hex: '#7DD3FC' },
-      { name: '天空蓝', hex: '#38BDF8' },
-      { name: '海洋蓝', hex: '#0284C7' },
-      { name: '钴蓝', hex: '#2850E0' },
-      { name: '宝石蓝', hex: '#1D4ED8' },
-      { name: '午夜蓝', hex: '#1E2952' },
-      { name: '丁香紫', hex: '#C4B5FD' },
-      { name: '薰衣草紫', hex: '#8B5CF6' },
-      { name: '葡萄紫', hex: '#7C3AED' },
-      { name: '丝绸紫罗兰', hex: '#9333EA', bg: 'linear-gradient(135deg, #D8B4FE 0%, #9333EA 55%, #581C87 100%)' },
+      { name: '金属铱金', hex: '#B39B84', hexes: ['#B39B84'], style: 'silk' },
+      { name: '金属古铜棕', hex: '#AA6443', hexes: ['#AA6443'], style: 'silk' },
+      { name: '金属氧化绿', hex: '#1D7C6A', hexes: ['#1D7C6A'], style: 'silk' },
+      { name: '金属钴蓝', hex: '#39699E', hexes: ['#39699E'], style: 'silk' },
+      { name: '金属铁灰', hex: '#43403D', hexes: ['#43403D'], style: 'silk' },
+      { name: '星空玛瑙黑', hex: '#2D2B28', hexes: ['#2D2B28'], style: 'sparkle' },
+      { name: '星空猩红', hex: '#792B36', hexes: ['#792B36'], style: 'sparkle' },
+      { name: '星空高山绿', hex: '#3F5443', hexes: ['#3F5443'], style: 'sparkle' },
+      { name: '星空皇家紫', hex: '#483D8B', hexes: ['#483D8B'], style: 'sparkle' },
+      { name: '星空金', hex: '#CEA629', hexes: ['#CEA629'], style: 'sparkle' },
+      { name: '星空石板灰', hex: '#8E9089', hexes: ['#8E9089'], style: 'sparkle' },
+      { name: '夜光绿', hex: '#A1FFAC', hexes: ['#A1FFAC'], style: 'glow' },
+      { name: '夜光黄', hex: '#F8FF80', hexes: ['#F8FF80'], style: 'glow' },
+      { name: '夜光粉', hex: '#F17B8F', hexes: ['#F17B8F'], style: 'glow' },
+      { name: '夜光蓝', hex: '#7AC0E9', hexes: ['#7AC0E9'], style: 'glow' },
+      { name: '夜光橙', hex: '#FF9D5B', hexes: ['#FF9D5B'], style: 'glow' },
+      { name: '大理石白', hex: '#D6D3CD', hexes: ['#D6D3CD'], style: 'marble' },
+      { name: '大理石红砖', hex: '#AD6354', hexes: ['#AD6354'], style: 'marble' },
+      { name: '木质白橡', hex: '#D2B48C', hexes: ['#D2B48C'], style: 'matte' },
+      { name: '木质黑胡桃', hex: '#6E4B32', hexes: ['#6E4B32'], style: 'matte' },
+      { name: '木质红木', hex: '#8E4130', hexes: ['#8E4130'], style: 'matte' },
     ],
   },
   {
-    id: 'special',
-    label: '特效',
+    id: 'petg',
+    label: 'PETG HF / 透明',
     colors: [
-      { name: '透明本色', hex: '#E8EEF2', bg: 'repeating-conic-gradient(#e2e8f0 0% 25%, #ffffff 0% 50%) 50% / 10px 10px' },
-      { name: '透明冰蓝', hex: '#60A5FA', bg: 'radial-gradient(circle at 35% 35%, #EFF6FF, #60A5FA 65%, #2563EB)' },
-      { name: '透明翠绿', hex: '#34D399', bg: 'radial-gradient(circle at 35% 35%, #ECFDF5, #34D399 65%, #059669)' },
-      { name: '夜光绿', hex: '#A3E635', bg: 'radial-gradient(circle at 35% 35%, #ECFCCB, #A3E635 60%, #65A30D)' },
-      { name: '大理石白', hex: '#D6D3CD', bg: 'radial-gradient(circle at 28% 30%, #F5F5F4, #D6D3CD 60%, #A8A29E)' },
-      { name: '星空闪黑', hex: '#2A303C', bg: 'radial-gradient(circle at 30% 30%, #64748B, #2A303C 55%, #0F172A)' },
-      { name: '丝绸红金双色', hex: '#D94626', bg: 'linear-gradient(135deg, #EF4444 0%, #EF4444 48%, #F59E0B 52%, #FDE047 100%)' },
-      { name: '丝绸蓝紫双色', hex: '#5B4CE6', bg: 'linear-gradient(135deg, #38BDF8 0%, #3B82F6 48%, #9333EA 52%, #C084FC 100%)' },
-      { name: '丝绸青绿双色', hex: '#10B981', bg: 'linear-gradient(135deg, #22C55E 0%, #10B981 48%, #0EA5E9 52%, #38BDF8 100%)' },
-      { name: '丝绸彩虹', hex: '#EC4899', bg: 'conic-gradient(#EF4444, #F59E0B, #22C55E, #3B82F6, #A855F7, #EC4899, #EF4444)' },
+      { name: 'PETG HF 白', hex: '#FFFFFF', hexes: ['#FFFFFF'], style: 'solid' },
+      { name: 'PETG HF 黑', hex: '#000000', hexes: ['#000000'], style: 'solid' },
+      { name: 'PETG HF 灰', hex: '#A3A6A6', hexes: ['#A3A6A6'], style: 'solid' },
+      { name: 'PETG HF 奶油色', hex: '#F9DFB9', hexes: ['#F9DFB9'], style: 'solid' },
+      { name: 'PETG HF 黄', hex: '#FFD00B', hexes: ['#FFD00B'], style: 'solid' },
+      { name: 'PETG HF 橙', hex: '#F75403', hexes: ['#F75403'], style: 'solid' },
+      { name: 'PETG HF 红', hex: '#EB3A3A', hexes: ['#EB3A3A'], style: 'solid' },
+      { name: 'PETG HF 绿', hex: '#00AE42', hexes: ['#00AE42'], style: 'solid' },
+      { name: 'PETG HF 青柠绿', hex: '#6EE53C', hexes: ['#6EE53C'], style: 'solid' },
+      { name: 'PETG HF 森林绿', hex: '#39541A', hexes: ['#39541A'], style: 'solid' },
+      { name: 'PETG HF 湖蓝', hex: '#1F79E5', hexes: ['#1F79E5'], style: 'solid' },
+      { name: 'PETG HF 深蓝', hex: '#002E96', hexes: ['#002E96'], style: 'solid' },
+      { name: '透明本色', hex: '#E8EEF2', hexes: ['#E8EEF2'], style: 'translucent' },
+      { name: '透明灰', hex: '#8E969E', hexes: ['#8E969E'], style: 'translucent' },
+      { name: '透明红', hex: '#EF4444', hexes: ['#EF4444'], style: 'translucent' },
+      { name: '透明橙', hex: '#F97316', hexes: ['#F97316'], style: 'translucent' },
+      { name: '透明青绿', hex: '#14B8A6', hexes: ['#14B8A6'], style: 'translucent' },
+      { name: '透明浅蓝', hex: '#38BDF8', hexes: ['#38BDF8'], style: 'translucent' },
+      { name: '透明紫', hex: '#8B5CF6', hexes: ['#8B5CF6'], style: 'translucent' },
+    ],
+  },
+  {
+    id: 'engineering',
+    label: 'TPU / ABS / ASA / 碳纤',
+    colors: [
+      { name: 'TPU 95A 白', hex: '#FFFFFF', hexes: ['#FFFFFF'], style: 'solid' },
+      { name: 'TPU 95A 黑', hex: '#181A1F', hexes: ['#181A1F'], style: 'solid' },
+      { name: 'TPU 95A 灰', hex: '#8E9089', hexes: ['#8E9089'], style: 'solid' },
+      { name: 'TPU 95A 红', hex: '#D92626', hexes: ['#D92626'], style: 'solid' },
+      { name: 'TPU 95A 蓝', hex: '#0056B8', hexes: ['#0056B8'], style: 'solid' },
+      { name: 'TPU 95A 荧光黄', hex: '#E5FF00', hexes: ['#E5FF00'], style: 'solid' },
+      { name: 'ABS 白', hex: '#F8FAFC', hexes: ['#F8FAFC'], style: 'solid' },
+      { name: 'ABS 银灰', hex: '#A6A9AA', hexes: ['#A6A9AA'], style: 'solid' },
+      { name: 'ABS 黑', hex: '#141619', hexes: ['#141619'], style: 'solid' },
+      { name: 'ABS 橙', hex: '#FF6A13', hexes: ['#FF6A13'], style: 'solid' },
+      { name: 'ABS 天蓝', hex: '#0086D6', hexes: ['#0086D6'], style: 'solid' },
+      { name: 'ASA 白', hex: '#F8FAFC', hexes: ['#F8FAFC'], style: 'matte' },
+      { name: 'ASA 灰', hex: '#8E9089', hexes: ['#8E9089'], style: 'matte' },
+      { name: 'ASA 黑', hex: '#141619', hexes: ['#141619'], style: 'matte' },
+      { name: 'ASA 绿', hex: '#00AE42', hexes: ['#00AE42'], style: 'matte' },
+      { name: 'ASA 蓝', hex: '#0056B8', hexes: ['#0056B8'], style: 'matte' },
+      { name: '碳纤黑 (CF)', hex: '#23262B', hexes: ['#23262B'], style: 'sparkle' },
     ],
   },
 ];
 
-const PRESET_COLORS = COLOR_CATEGORIES.flatMap((cat) => cat.colors);
+function normalizeHexList(hexes, fallbackHex = '#94A3B8') {
+  const fb = /^#[0-9A-F]{6}$/i.test(String(fallbackHex || '')) ? String(fallbackHex).toUpperCase() : '#94A3B8';
+  if (!Array.isArray(hexes) || !hexes.length) return [fb];
+  const out = hexes
+    .map((h) => String(h || '').trim().toUpperCase())
+    .filter((h) => /^#[0-9A-F]{6}$/.test(h));
+  return out.length ? out : [fb];
+}
 
-function FilamentColorPalette({ colorHex, colorName, usedColors = [], onPick, compact = false }) {
-  const [tab, setTab] = useState('all');
-  const normHex = (colorHex || '#94A3B8').toUpperCase();
+function swatchBackground(hexes, style = 'solid') {
+  const list = normalizeHexList(hexes);
+  if (list.length >= 3) {
+    return `conic-gradient(${[...list, list[0]].join(', ')})`;
+  }
+  if (list.length === 2) {
+    return `linear-gradient(135deg, ${list[0]} 0%, ${list[0]} 47%, ${list[1]} 53%, ${list[1]} 100%)`;
+  }
+  const c = list[0];
+  if (style === 'silk') {
+    return `linear-gradient(135deg, ${liftHex(c, 0.45)} 0%, ${c} 52%, ${shadeHex(c, 0.65)} 100%)`;
+  }
+  if (style === 'translucent') {
+    return c === '#E8EEF2'
+      ? 'repeating-conic-gradient(#e2e8f0 0% 25%, #ffffff 0% 50%) 50% / 8px 8px'
+      : `radial-gradient(circle at 32% 32%, ${liftHex(c, 0.72)}, ${c} 68%, ${shadeHex(c, 0.72)})`;
+  }
+  if (style === 'sparkle') {
+    return `radial-gradient(circle at 30% 30%, ${liftHex(c, 0.35)}, ${c} 58%, ${shadeHex(c, 0.55)})`;
+  }
+  if (style === 'glow') {
+    return `radial-gradient(circle at 35% 35%, #ffffff, ${c} 55%, ${shadeHex(c, 0.78)})`;
+  }
+  return c;
+}
+
+function swatchBarBackground(hexes, style = 'solid') {
+  const list = normalizeHexList(hexes);
+  if (list.length >= 2) {
+    return `linear-gradient(90deg, ${list.join(', ')})`;
+  }
+  return swatchBackground(list, style);
+}
+
+function FilamentColorPalette({
+  colorHex,
+  colorHexes,
+  colorStyle = 'solid',
+  colorName,
+  usedColors = [],
+  onPick,
+  compact = false,
+}) {
+  const [tab, setTab] = useState('pla_basic');
+  const hexList = normalizeHexList(colorHexes, colorHex);
+  const isDualMode = hexList.length >= 2;
+  const primaryHex = hexList[0];
+  const secondaryHex = hexList[1] || '#F4A925';
 
   const items = useMemo(() => {
     if (tab === 'used') return usedColors;
-    if (tab === 'all') return PRESET_COLORS;
-    return COLOR_CATEGORIES.find((c) => c.id === tab)?.colors || PRESET_COLORS;
+    return COLOR_CATEGORIES.find((c) => c.id === tab)?.colors || COLOR_CATEGORIES[0].colors;
   }, [tab, usedColors]);
-
-  const showLabels = tab !== 'all';
 
   return (
     <div className={`fl-palette-panel ${compact ? 'is-compact' : ''}`}>
       <div className="fl-palette-head">
-        <div className="fl-palette-tabs" role="tablist" aria-label="色系分类">
-          <button type="button" className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>
-            全部 ({PRESET_COLORS.length})
-          </button>
-          {usedColors.length > 0 && (
-            <button type="button" className={tab === 'used' ? 'active' : ''} onClick={() => setTab('used')}>
-              已用 ({usedColors.length})
-            </button>
-          )}
+        <div className="fl-palette-tabs" role="tablist" aria-label="拓竹官方耗材色系">
           {COLOR_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -159,44 +287,87 @@ function FilamentColorPalette({ colorHex, colorName, usedColors = [], onPick, co
               {cat.label}
             </button>
           ))}
+          {usedColors.length > 0 && (
+            <button type="button" className={tab === 'used' ? 'active' : ''} onClick={() => setTab('used')}>
+              已用 ({usedColors.length})
+            </button>
+          )}
         </div>
 
-        <label className="fl-color-picker" title="点击自由取色">
-          <input
-            type="color"
-            value={/^#[0-9A-F]{6}$/.test(normHex) ? normHex : '#94A3B8'}
-            onChange={(e) => onPick(e.target.value.toUpperCase(), null)}
-          />
-          <span>取色器</span>
-          <code className="fl-color-hex-code">{normHex}</code>
-        </label>
+        <div className="fl-palette-tools">
+          <div className="fl-mode-switch" role="group" aria-label="单色或双色模式">
+            <button
+              type="button"
+              className={!isDualMode ? 'active' : ''}
+              onClick={() => onPick({ hex: primaryHex, hexes: [primaryHex], style: colorStyle === 'dual' || colorStyle === 'multi' ? 'solid' : colorStyle, name: null })}
+            >
+              单色
+            </button>
+            <button
+              type="button"
+              className={isDualMode ? 'active' : ''}
+              onClick={() => onPick({ hex: primaryHex, hexes: [primaryHex, secondaryHex], style: 'dual', name: null })}
+            >
+              双色
+            </button>
+          </div>
+
+          <label className="fl-color-picker" title={isDualMode ? '选择主色' : '点击自由取色'}>
+            <input
+              type="color"
+              value={primaryHex}
+              onChange={(e) => {
+                const v = e.target.value.toUpperCase();
+                const nextHexes = isDualMode ? [v, ...hexList.slice(1)] : [v];
+                onPick({ hex: v, hexes: nextHexes, style: isDualMode ? (nextHexes.length >= 3 ? 'multi' : 'dual') : colorStyle, name: null });
+              }}
+            />
+            <span>{isDualMode ? '主色' : '取色'}</span>
+            <code className="fl-color-hex-code">{primaryHex}</code>
+          </label>
+
+          {isDualMode && (
+            <label className="fl-color-picker" title="选择双色副色">
+              <input
+                type="color"
+                value={secondaryHex}
+                onChange={(e) => {
+                  const v = e.target.value.toUpperCase();
+                  const nextHexes = [primaryHex, v];
+                  onPick({ hex: primaryHex, hexes: nextHexes, style: 'dual', name: null });
+                }}
+              />
+              <span>副色</span>
+              <code className="fl-color-hex-code">{secondaryHex}</code>
+            </label>
+          )}
+        </div>
       </div>
 
-      <div className={`fl-palette-swatches ${showLabels ? 'with-labels' : ''}`}>
+      <div className="fl-palette-swatches with-labels">
         {items.map((c, idx) => {
-          const hex = (c.hex || '#94A3B8').toUpperCase();
-          const selected = normHex === hex && (!colorName || colorName === c.name || tab === 'all');
-          return showLabels ? (
+          const itemHexes = normalizeHexList(c.hexes, c.hex);
+          const itemStyle = c.style || (itemHexes.length >= 3 ? 'multi' : itemHexes.length === 2 ? 'dual' : 'solid');
+          const selected =
+            itemHexes.join(',') === hexList.join(',') && (!colorName || colorName === c.name);
+          return (
             <button
-              key={`${c.name}-${hex}-${idx}`}
+              key={`${c.name}-${itemHexes.join('-')}-${idx}`}
               type="button"
               className={`fl-swatch-chip ${selected ? 'selected' : ''}`}
-              title={`${c.name} (${hex})`}
-              onClick={() => onPick(hex, c.name)}
+              title={`${c.name} (${itemHexes.join(' / ')})`}
+              onClick={() =>
+                onPick({
+                  hex: itemHexes[0],
+                  hexes: itemHexes,
+                  style: itemStyle,
+                  name: c.name,
+                })
+              }
             >
-              <span className="fl-swatch-chip-dot" style={{ background: c.bg || hex }} />
+              <span className="fl-swatch-chip-dot" style={{ background: swatchBackground(itemHexes, itemStyle) }} />
               <span>{c.name}</span>
             </button>
-          ) : (
-            <button
-              key={`${c.name}-${hex}-${idx}`}
-              type="button"
-              className={`fl-palette-dot ${selected ? 'selected' : ''}`}
-              style={{ background: c.bg || hex }}
-              title={`${c.name} (${hex})`}
-              aria-label={c.name}
-              onClick={() => onPick(hex, c.name)}
-            />
           );
         })}
       </div>
@@ -497,12 +668,24 @@ function fmtTime(t) {
  * Skeuomorphic 3D-like filament spool SVG.
  * Winding thickness dynamically reflects remaining percentage; empty spools show bare core + stamp.
  */
-export function SpoolSVG({ colorHex = '#94A3B8', percent = null, isEmpty = false, isUnopened = false, size = 104, uid = 'sp' }) {
+export function SpoolSVG({
+  colorHex = '#94A3B8',
+  colorHexes = null,
+  colorStyle = 'solid',
+  percent = null,
+  isEmpty = false,
+  isUnopened = false,
+  size = 104,
+  uid = 'sp',
+}) {
   const safeId = uid.replace(/[^a-zA-Z0-9_-]/g, '');
-  const baseColor = colorHex || '#94A3B8';
-  const lightColor = liftHex(baseColor, 0.32);
-  const darkColor = shadeHex(baseColor, 0.62);
-  const grooveColor = shadeHex(baseColor, 0.78);
+  const hexList = normalizeHexList(colorHexes, colorHex);
+  const baseColor = hexList[0];
+  const isDual = hexList.length === 2;
+  const isMulti = hexList.length >= 3;
+  const lightColor = liftHex(baseColor, colorStyle === 'silk' ? 0.48 : 0.32);
+  const darkColor = shadeHex(baseColor, colorStyle === 'matte' ? 0.78 : 0.62);
+  const grooveColor = shadeHex(baseColor, 0.76);
 
   const effectivePct = isEmpty ? 0 : isUnopened ? 100 : percent == null ? 68 : clamp(percent, 4, 100);
   const innerCoreR = 22;
@@ -516,6 +699,23 @@ export function SpoolSVG({ colorHex = '#94A3B8', percent = null, isEmpty = false
     }
   }
 
+  // Deterministic sparkle/marble flecks positioned inside the filament ring
+  const flecks = useMemo(() => {
+    if (isEmpty || !['sparkle', 'marble'].includes(colorStyle) || filR <= innerCoreR + 3) return [];
+    const pts = [];
+    for (let i = 0; i < 14; i += 1) {
+      const ang = (i * 2.39996) % (Math.PI * 2);
+      const frac = 0.18 + ((i * 37) % 72) / 100;
+      const r = innerCoreR + 2 + (filR - innerCoreR - 3) * frac;
+      pts.push({
+        cx: 60 + Math.cos(ang) * r,
+        cy: 58 + Math.sin(ang) * r,
+        r: colorStyle === 'sparkle' ? (i % 3 === 0 ? 1.25 : 0.85) : i % 2 === 0 ? 1.15 : 0.8,
+      });
+    }
+    return pts;
+  }, [isEmpty, colorStyle, filR, innerCoreR]);
+
   return (
     <svg
       className={`spool-svg ${isEmpty ? 'is-empty' : ''}`}
@@ -526,11 +726,40 @@ export function SpoolSVG({ colorHex = '#94A3B8', percent = null, isEmpty = false
       aria-label={isEmpty ? '空料盘' : `耗材料盘 ${percent != null ? `${percent}%` : '余量未测'}`}
     >
       <defs>
-        <radialGradient id={`fil-${safeId}`} cx="36%" cy="32%" r="68%">
-          <stop offset="0%" stopColor={lightColor} />
-          <stop offset="52%" stopColor={baseColor} />
-          <stop offset="100%" stopColor={darkColor} />
-        </radialGradient>
+        {isDual ? (
+          <linearGradient id={`fil-${safeId}`} x1="12%" y1="12%" x2="88%" y2="88%">
+            <stop offset="0%" stopColor={liftHex(hexList[0], 0.34)} />
+            <stop offset="38%" stopColor={hexList[0]} />
+            <stop offset="50%" stopColor={shadeHex(hexList[0], 0.82)} />
+            <stop offset="54%" stopColor={hexList[1]} />
+            <stop offset="76%" stopColor={liftHex(hexList[1], 0.28)} />
+            <stop offset="100%" stopColor={shadeHex(hexList[1], 0.65)} />
+          </linearGradient>
+        ) : isMulti ? (
+          <linearGradient id={`fil-${safeId}`} x1="8%" y1="14%" x2="92%" y2="86%">
+            {hexList.map((h, i) => (
+              <stop
+                key={`${h}-${i}`}
+                offset={`${Math.round((i / Math.max(1, hexList.length - 1)) * 100)}%`}
+                stopColor={h}
+              />
+            ))}
+          </linearGradient>
+        ) : colorStyle === 'silk' ? (
+          <linearGradient id={`fil-${safeId}`} x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stopColor={shadeHex(baseColor, 0.72)} />
+            <stop offset="28%" stopColor={liftHex(baseColor, 0.48)} />
+            <stop offset="52%" stopColor={baseColor} />
+            <stop offset="74%" stopColor={liftHex(baseColor, 0.3)} />
+            <stop offset="100%" stopColor={shadeHex(baseColor, 0.56)} />
+          </linearGradient>
+        ) : (
+          <radialGradient id={`fil-${safeId}`} cx="36%" cy="32%" r="68%">
+            <stop offset="0%" stopColor={lightColor} />
+            <stop offset="52%" stopColor={baseColor} />
+            <stop offset="100%" stopColor={darkColor} />
+          </radialGradient>
+        )}
         <radialGradient id={`flange-${safeId}`} cx="32%" cy="28%" r="72%">
           <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0.48" />
           <stop offset="55%" stopColor="#94a3b8" stopOpacity="0.22" />
@@ -559,27 +788,74 @@ export function SpoolSVG({ colorHex = '#94A3B8', percent = null, isEmpty = false
         {/* Wound filament mass (radius scales with remaining %) */}
         {!isEmpty && filR > innerCoreR && (
           <g>
-            <circle cx="60" cy="58" r={filR} fill={`url(#fil-${safeId})`} />
-            {strandRings.map((r, idx) => (
+            <circle
+              cx="60"
+              cy="58"
+              r={filR}
+              fill={`url(#fil-${safeId})`}
+              fillOpacity={colorStyle === 'translucent' ? 0.78 : 1}
+            />
+            {strandRings.map((r, idx) => {
+              const ringColor = isMulti
+                ? hexList[idx % hexList.length]
+                : isDual
+                  ? idx % 2 === 0
+                    ? shadeHex(hexList[0], 0.85)
+                    : shadeHex(hexList[1], 0.85)
+                  : grooveColor;
+              return (
+                <circle
+                  key={idx}
+                  cx="60"
+                  cy="58"
+                  r={r}
+                  fill="none"
+                  stroke={ringColor}
+                  strokeWidth={isMulti ? '2.1' : isDual ? '1.35' : '0.9'}
+                  strokeOpacity={isMulti ? '0.82' : isDual ? '0.62' : '0.45'}
+                />
+              );
+            })}
+            {/* Sparkle / Marble texture flecks */}
+            {flecks.map((pt, i) => (
               <circle
-                key={idx}
-                cx="60"
-                cy="58"
-                r={r}
-                fill="none"
-                stroke={grooveColor}
-                strokeWidth="0.9"
-                strokeOpacity="0.45"
+                key={`fl-${i}`}
+                cx={pt.cx}
+                cy={pt.cy}
+                r={pt.r}
+                fill={colorStyle === 'sparkle' ? '#FFFFFF' : '#44403C'}
+                fillOpacity={colorStyle === 'sparkle' ? 0.72 : 0.42}
               />
             ))}
-            {/* Specular sheen arc */}
+            {/* Glow aura */}
+            {colorStyle === 'glow' && (
+              <circle
+                cx="60"
+                cy="58"
+                r={filR - 1}
+                fill="none"
+                stroke={liftHex(baseColor, 0.55)}
+                strokeWidth="2.4"
+                strokeOpacity="0.65"
+              />
+            )}
+            {/* Specular sheen arc (brighter for silk / dual / translucent) */}
             <path
               d={`M ${60 - filR * 0.65} ${58 - filR * 0.52} A ${filR * 0.85} ${filR * 0.85} 0 0 1 ${60 + filR * 0.55} ${58 - filR * 0.62}`}
               fill="none"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="2.6"
+              stroke="rgba(255,255,255,0.55)"
+              strokeWidth={colorStyle === 'silk' || isDual || colorStyle === 'translucent' ? '3.4' : '2.4'}
               strokeLinecap="round"
             />
+            {(colorStyle === 'silk' || isDual) && (
+              <path
+                d={`M ${60 + filR * 0.52} ${58 + filR * 0.55} A ${filR * 0.82} ${filR * 0.82} 0 0 1 ${60 - filR * 0.42} ${58 + filR * 0.65}`}
+                fill="none"
+                stroke="rgba(255,255,255,0.34)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            )}
             {percent == null && (
               <circle
                 cx="60"
@@ -723,8 +999,10 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
     material: 'PLA',
     subtype: 'Basic',
     brand: 'Bambu Lab',
-    color_hex: '#F72323',
-    color_name: '烈焰红',
+    color_hex: '#C12E1F',
+    color_hexes: ['#C12E1F'],
+    color_style: 'solid',
+    color_name: '红',
     box_id: 'box-dry-a',
     nominal_weight_g: 1000,
     remaining_grams: 1000,
@@ -925,12 +1203,15 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
 
   function openEditModal(sp) {
     setEditSpool(sp);
+    const hexList = normalizeHexList(sp.color_hexes, sp.color_hex || '#94A3B8');
     setEditForm({
       name: sp.name || '',
       brand: sp.brand || '',
       material: sp.material || 'PLA',
       subtype: sp.subtype || '',
-      color_hex: sp.color_hex || '#94A3B8',
+      color_hex: hexList[0],
+      color_hexes: hexList,
+      color_style: sp.color_style || (hexList.length >= 3 ? 'multi' : hexList.length === 2 ? 'dual' : 'solid'),
       color_name: sp.color_name || '',
       box_id: sp.box_id || 'box-dry-a',
       nominal_weight_g: sp.nominal_weight_g ?? 1000,
@@ -952,6 +1233,8 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         material: editForm.material,
         subtype: editForm.subtype,
         color_hex: editForm.color_hex,
+        color_hexes: normalizeHexList(editForm.color_hexes, editForm.color_hex),
+        color_style: editForm.color_style || 'solid',
         color_name: editForm.color_name,
         box_id: editForm.box_id,
         nominal_weight_g: Number(editForm.nominal_weight_g) || 1000,
@@ -1047,13 +1330,14 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
     const seen = new Set();
     const out = [];
     for (const sp of spools) {
-      const hex = String(sp.color_hex || '').trim().toUpperCase();
-      if (!/^#[0-9A-F]{6}$/.test(hex)) continue;
+      const hexList = normalizeHexList(sp.color_hexes, sp.color_hex);
+      const hex = hexList[0];
       const name = String(sp.color_name || hex).trim();
-      const key = `${hex}|${name}`;
+      const style = sp.color_style || (hexList.length >= 3 ? 'multi' : hexList.length === 2 ? 'dual' : 'solid');
+      const key = `${hexList.join(',')}|${name}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ name, hex });
+      out.push({ name, hex, hexes: hexList, style });
     }
     return out;
   }, [spools]);
@@ -1337,12 +1621,21 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         </div>
 
         <div className="fl-spool-stage">
-          <SpoolSVG colorHex={sp.color_hex} percent={pct} isEmpty={isEmpty} isUnopened={isUnopened} size={108} uid={sp.id} />
+          <SpoolSVG
+            colorHex={sp.color_hex}
+            colorHexes={sp.color_hexes}
+            colorStyle={sp.color_style}
+            percent={pct}
+            isEmpty={isEmpty}
+            isUnopened={isUnopened}
+            size={108}
+            uid={sp.id}
+          />
         </div>
 
         <div className="fl-spool-info">
           <div className="fl-spool-title-row">
-            <span className="fl-color-chip" style={{ background: sp.color_hex }} />
+            <span className="fl-color-chip" style={{ background: swatchBackground(sp.color_hexes || [sp.color_hex], sp.color_style) }} />
             <h4 title={sp.name}>{sp.name}</h4>
           </div>
           <p className="fl-spool-sub">
@@ -1369,7 +1662,7 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                 className={`fl-meter-fill ${isEmpty ? 'empty' : isLow ? 'low' : ''}`}
                 style={{
                   width: `${isEmpty ? 0 : isUnopened ? 100 : pct != null ? pct : 0}%`,
-                  background: isEmpty ? 'transparent' : sp.color_hex,
+                  background: isEmpty ? 'transparent' : swatchBarBackground(sp.color_hexes || [sp.color_hex], sp.color_style),
                 }}
               />
             </div>
@@ -1847,7 +2140,7 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                       <span
                         key={sp.id}
                         className={`fl-swatch-mini ${sp.status === 'empty_spool' ? 'is-empty' : ''}`}
-                        style={{ background: sp.color_hex }}
+                        style={{ background: swatchBackground(sp.color_hexes || [sp.color_hex], sp.color_style) }}
                         title={`${sp.color_name} (${sp.remaining_percent != null ? `${sp.remaining_percent}%` : '未测'})`}
                       />
                     ))}
@@ -1880,6 +2173,8 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               <div className="fl-modal-preview">
                 <SpoolSVG
                   colorHex={newForm.color_hex}
+                  colorHexes={newForm.color_hexes}
+                  colorStyle={newForm.color_style}
                   percent={Math.round((Number(newForm.remaining_grams || 0) / (Number(newForm.nominal_weight_g) || 1000)) * 100)}
                   isEmpty={Number(newForm.remaining_grams) <= 0}
                   isUnopened={boxes.find((b) => b.id === newForm.box_id)?.kind === 'unopened_stock'}
@@ -1890,18 +2185,25 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   <strong>
                     {newForm.material} {newForm.subtype} · {newForm.color_name || '自定义色'}
                   </strong>
-                  <span>实时拟物料盘预览</span>
+                  <span>
+                    实时拟物料盘预览
+                    {newForm.color_hexes?.length >= 2 ? ` · ${newForm.color_hexes.length === 2 ? '双色丝绸' : '多色渐变'}` : ''}
+                  </span>
                 </div>
               </div>
 
               <FilamentColorPalette
                 colorHex={newForm.color_hex}
+                colorHexes={newForm.color_hexes}
+                colorStyle={newForm.color_style}
                 colorName={newForm.color_name}
                 usedColors={usedColorOptions}
-                onPick={(hex, name) =>
+                onPick={({ hex, hexes, style, name }) =>
                   setNewForm((f) => ({
                     ...f,
                     color_hex: hex,
+                    color_hexes: hexes,
+                    color_style: style,
                     ...(name ? { color_name: name } : {}),
                   }))
                 }
@@ -2085,15 +2387,44 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               </button>
             </div>
             <form className="fl-modal-form" onSubmit={handleSaveEdit}>
+              <div className="fl-modal-preview">
+                <SpoolSVG
+                  colorHex={editForm.color_hex}
+                  colorHexes={editForm.color_hexes}
+                  colorStyle={editForm.color_style}
+                  percent={
+                    editForm.remaining_grams !== '' && editForm.remaining_grams != null
+                      ? Math.round((Number(editForm.remaining_grams) / (Number(editForm.nominal_weight_g) || 1000)) * 100)
+                      : editSpool.remaining_percent
+                  }
+                  isEmpty={editForm.remaining_grams !== '' && Number(editForm.remaining_grams) <= 0}
+                  isUnopened={boxes.find((b) => b.id === editForm.box_id)?.kind === 'unopened_stock'}
+                  size={96}
+                  uid="preview-edit"
+                />
+                <div>
+                  <strong>
+                    {editForm.material} {editForm.subtype} · {editForm.color_name || '自定义色'}
+                  </strong>
+                  <span>
+                    实时拟物料盘预览
+                    {editForm.color_hexes?.length >= 2 ? ` · ${editForm.color_hexes.length === 2 ? '双色丝绸' : '多色渐变'}` : ''}
+                  </span>
+                </div>
+              </div>
               <FilamentColorPalette
                 colorHex={editForm.color_hex}
+                colorHexes={editForm.color_hexes}
+                colorStyle={editForm.color_style}
                 colorName={editForm.color_name}
                 usedColors={usedColorOptions}
                 compact
-                onPick={(hex, name) =>
+                onPick={({ hex, hexes, style, name }) =>
                   setEditForm((f) => ({
                     ...f,
                     color_hex: hex,
+                    color_hexes: hexes,
+                    color_style: style,
                     ...(name ? { color_name: name } : {}),
                   }))
                 }
@@ -2142,14 +2473,6 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   <input
                     value={editForm.color_name}
                     onChange={(e) => setEditForm((f) => ({ ...f, color_name: e.target.value }))}
-                  />
-                </label>
-                <label className="field">
-                  颜色值
-                  <input
-                    type="color"
-                    value={editForm.color_hex}
-                    onChange={(e) => setEditForm((f) => ({ ...f, color_hex: e.target.value.toUpperCase() }))}
                   />
                 </label>
                 <div className="field">
