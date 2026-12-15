@@ -544,10 +544,18 @@ export default function AIStudio({ projectId, projects, onRefresh, onNavigate })
         revision: activeRev,
         engine: editorEngine,
       });
-      const dims = arr(res.build?.dimensions_mm).map((n) => Number(n).toFixed(1)).join(' × ');
+      const rawDims = arr(res.build?.dimensions_mm).map((n) => Number(n));
+      const dims = rawDims.map((n) => n.toFixed(1)).join(' × ');
+      const maxDim = rawDims.length ? Math.max(...rawDims) : 0;
+      const repairNote = res.build?.mesh_repair?.applied
+        ? `（已自动完成${res.build.mesh_repair.label || '水密网格修复'}）`
+        : '';
+      const tinyHint = maxDim > 0 && maxDim < 20
+        ? ` · 提示：模型最大边仅 ${maxDim.toFixed(1)} mm，打印前请确认单位是否为 mm 而非 cm。`
+        : '';
       setCadMsg({
         type: 'success',
-        text: `构建完成（${res.revision}）！实测尺寸 ${dims} mm，已生成 STL/GLB 与多视角预览。`,
+        text: `构建完成（${res.revision}）！实测尺寸 ${dims} mm${repairNote}，已生成 STL/GLB 与多视角预览。${tinyHint}`,
       });
       setReviewRev(res.revision);
       await loadProjectState(selectedPid);

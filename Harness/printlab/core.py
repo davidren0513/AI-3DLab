@@ -352,6 +352,59 @@ def context(pid=None):
     return result
 
 
+_BUILD_CHECK_LABELS = {
+    "watertight": "网格不水密（存在破缝或非流形边）",
+    "consistent_winding": "三角面法线朝向不一致",
+    "positive_volume": "模型体积非正数（可能为空壳或面片翻转）",
+    "finite": "顶点坐标包含无效数值（NaN/Inf）",
+    "nonzero_dimensions": "模型尺寸为零（未生成有效实体）",
+    "within_configured_print_volume": "模型尺寸超出当前打印机最大成型空间",
+    "expected_dimensions": "实测尺寸与预期参数偏差过大",
+}
+
+
+def _is_verified_build(manifest_path: Path) -> bool:
+    if not manifest_path.exists():
+        return False
+    data = read_json(manifest_path, {})
+    return not (isinstance(data, dict) and data.get("verified") is False)
+
+
+def _format_build_failure(manifest_path: Path, evidence: Path, stderr_text: str = "") -> str:
+    manifest = read_json(manifest_path, None) if manifest_path.is_file() else None
+    if isinstance(manifest, dict):
+        checks = manifest.get("checks") or {}
+        failed = [k for k, v in checks.items() if v is not True]
+        if failed:
+            reasons = "、".join(_BUILD_CHECK_LABELS.get(k, k) for k in failed)
+            dims = manifest.get("dimensions_mm")
+            dim_note = ""
+            tiny_hint = ""
+            if isinstance(dims, list) and len(dims) == 3:
+                try:
+                    nums = [float(x) for x in dims]
+                    dim_note = f"（实测尺寸 {nums[0]:.1f} × {nums[1]:.1f} × {nums[2]:.1f} mm）"
+                    max_dim = max(nums)
+                    if 0 < max_dim < 20.0:
+                        tiny_hint = f" 提示：模型最大边仅 {max_dim:.1f} mm，若预期为厘米请改用毫米（如 10cm = 100mm）。"
+                except Exception:
+                    pass
+            repair = manifest.get("mesh_repair") or {}
+            repair_note = "（已尝试自动网格修复但仍未闭合）" if repair.get("attempted") else ""
+            return f"模型构建校验未通过：{reasons}{dim_note}{repair_note}。{tiny_hint} 日志：{evidence}"
+    lines = [ln.strip() for ln in (stderr_text or "").splitlines() if ln.strip()]
+    err_line = ""
+    for ln in reversed(lines):
+        if any(tok in ln for tok in ("Error:", "Exception:", "SyntaxError", "TypeError", "ValueError", "RuntimeError", "OCP")):
+            err_line = ln
+            break
+    if not err_line and lines:
+        err_line = lines[-1]
+    if err_line:
+        return f"模型构建脚本执行失败：{err_line[:240]}（日志：{evidence}）"
+    return f"模型构建失败，请查看构建日志：{evidence}"
+
+
 def build(pid, revision, engine):
     p = project_path(pid)
     if not re.fullmatch(r"v\d{3,}", revision):
@@ -363,7 +416,7 @@ def build(pid, revision, engine):
     if not (p / "Design" / revision / "model.py").is_file():
         raise WorkflowError("Design revision is missing model.py")
     out = p / "Exports" / revision / "build.json"
-    if out.exists():
+    if _is_verified_build(out):
         raise WorkflowError("Built revisions are immutable; create a new revision")
     cfg = config()
     python = cfg.get("cad_python") or sys.executable
@@ -372,7 +425,7 @@ def build(pid, revision, engine):
     command = [python, str(Path(__file__).resolve().parents[1] / "build_model.py"), "--project", str(p),
                "--revision", revision, "--engine", engine, '--build-envelope', json.dumps(envelope)]
     with project_write_lock(p) as project_id:
-        if out.exists():
+        if _is_verified_build(out):
             raise WorkflowError("Built revisions are immutable; create a new revision")
         result = subprocess.run(command, capture_output=True, text=True, timeout=600,
                                 env={**os.environ, 'PRINTLAB_ROOT': str(ROOT)})
@@ -380,13 +433,13 @@ def build(pid, revision, engine):
         evidence.parent.mkdir(parents=True, exist_ok=True)
         evidence.write_text(result.stdout + "\n" + result.stderr, encoding="utf-8")
         if result.returncode != 0 or not out.exists():
-            raise WorkflowError(f"Model build failed; see {evidence}")
+            raise WorkflowError(_format_build_failure(out, evidence, result.stderr))
         manifest = read_json(out)
         if not (p / "Exports" / revision / "model.stl").is_file():
             raise WorkflowError("Build did not produce model.stl")
         checks = manifest.get("checks", {})
         if manifest.get("verified") is not True or not checks or any(v is not True for v in checks.values()):
-            raise WorkflowError("Model build has failing validation checks")
+            raise WorkflowError(_format_build_failure(out, evidence, result.stderr))
         validate_build_lineage(p, revision, manifest)
         data = read_json(p / "project.json")
         data.update(current_revision=revision, status="awaiting_review", updated_at=now())

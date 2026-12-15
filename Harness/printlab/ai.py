@@ -1006,6 +1006,8 @@ def generate_cad(
             "- Read every major dimension from `params` with sensible numeric defaults in mm.\n"
             "- Place the bottom resting face cleanly at Z=0 and orient Z-up for FDM 3D printing.\n"
             "- Favor print-friendly overhangs (<=45 deg), clean chamfers/fillets that never fail boolean ops, and minimal supports.\n"
+            "- When fusing/unioning multiple sub-solids (`union`/`fuse`), overlap joining parts by at least 0.2-0.5 mm instead of touching tangentially or coplanarly to guarantee a clean, watertight manifold STL without seam slits.\n"
+            "- Avoid sub-0.4mm micro-fillets or zero-thickness walls; if a user's prompt specifies an unusually tiny dimension (<20mm for a desktop ornament, possibly confusing cm with mm), follow the requested dimension or note it clearly in `assumptions`.\n"
             "- Do NOT export files inside `build(params)`; PrintLab's build runner exports STEP/STL/GLB automatically.\n"
             "- Keep the code clean, deterministic, self-contained (standard library + math + cadquery)."
         )
