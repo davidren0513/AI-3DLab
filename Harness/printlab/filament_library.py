@@ -148,6 +148,26 @@ def _default_state() -> dict:
 
 _PROTECTED_BOX_KINDS = {"ams", "empty_bin"}
 _REMOVABLE_DEFAULT_IDS = {"box-dry-a", "box-dry-b", "box-unopened"}
+_BOX_KIND_ORDER = {
+    "ams": 0,
+    "drybox": 1,
+    "unopened_stock": 2,
+    "cabinet": 3,
+    "shelf": 4,
+    "empty_bin": 5,
+}
+
+
+def _box_sort_key(box: dict) -> tuple:
+    kind = str(box.get("kind") or "drybox")
+    rank = _BOX_KIND_ORDER.get(kind, 99)
+    name = re.sub(r"\s+", "", str(box.get("name") or "")).lower()
+    parts = [
+        (0, int(tok)) if tok.isdigit() else (1, tok)
+        for tok in re.split(r"(\d+)", name)
+        if tok
+    ]
+    return (rank, parts, str(box.get("id") or ""))
 
 
 def _fallback_storage_box_id(data: dict, *, prefer_unopened: bool = False) -> str:
@@ -237,7 +257,7 @@ def _valid_rfid_uuid(raw: str | None) -> str | None:
 
 def _build_view(data: dict) -> dict:
     spools = data.get("spools", [])
-    boxes = data.get("boxes", [])
+    boxes = sorted(data.get("boxes", []), key=_box_sort_key)
     categories: dict[str, int] = {}
     in_ams = 0
     low_count = 0
