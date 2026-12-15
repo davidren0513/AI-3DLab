@@ -42,7 +42,7 @@ const PRESET_COLORS = [
   { name: '象牙白', hex: '#EAE3D2' },
 ];
 
-const MATERIAL_OPTIONS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA', 'PC', 'PVA', 'Support', 'Other'];
+const MATERIAL_OPTIONS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA', 'PC', 'PVA', 'PET', 'HIPS', 'Support'];
 
 const PRESET_BRANDS = ['Bambu Lab', 'JAYO', 'CAILAB', 'SUNLU 三绿', 'eSUN 易生', 'TINMORRY 天瑞', 'Polymaker', 'Kexcelled'];
 
@@ -55,10 +55,13 @@ const PRESET_SUBTYPES_BY_MATERIAL = {
   PA: ['PAHT-CF', 'PA6-CF', 'PA6-GF', 'PA-CF'],
   PC: ['Basic', 'FR'],
   PVA: ['Basic'],
+  PET: ['Basic', 'CF', 'GF'],
+  HIPS: ['Basic'],
   Support: ['For PLA', 'For PLA/PETG', 'For PA/PET', 'W'],
-  Other: ['Basic', 'Matte', 'Silk', 'CF', 'GF', 'HF'],
+  _default: ['Basic', 'Matte', 'Silk', 'CF', 'GF', 'HF'],
 };
 
+const MATERIAL_STORAGE_KEY = 'ai3dlab.filament.custom_materials';
 const BRAND_STORAGE_KEY = 'ai3dlab.filament.custom_brands';
 const SUBTYPE_STORAGE_KEY = 'ai3dlab.filament.custom_subtypes';
 
@@ -86,8 +89,6 @@ const BOX_KIND_OPTIONS = [
   { value: 'cabinet', label: '耗材展示柜' },
   { value: 'shelf', label: '桌面料架' },
 ];
-
-const MATERIAL_SELECT_OPTIONS = MATERIAL_OPTIONS.map((m) => ({ value: m, label: m }));
 
 function CreatableDropdown({
   value,
@@ -518,8 +519,20 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
   const [dragOverBoxId, setDragOverBoxId] = useState('');
   const [dragOverAmsKey, setDragOverAmsKey] = useState('');
   const [customProfiles, setCustomProfiles] = useState([]);
+  const [customMaterials, setCustomMaterials] = useState(() => readStoredList(MATERIAL_STORAGE_KEY));
   const [customBrands, setCustomBrands] = useState(() => readStoredList(BRAND_STORAGE_KEY));
   const [customSubtypes, setCustomSubtypes] = useState(() => readStoredList(SUBTYPE_STORAGE_KEY));
+
+  function rememberMaterial(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    setCustomMaterials((prev) => {
+      if (prev.some((x) => x.toLowerCase() === clean.toLowerCase())) return prev;
+      const next = [clean, ...prev];
+      writeStoredList(MATERIAL_STORAGE_KEY, next);
+      return next;
+    });
+  }
 
   function rememberBrand(name) {
     const clean = String(name || '').trim();
@@ -569,8 +582,19 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
 
   async function load() {
     try {
-      const data = await requestJson('/api/materials/library');
+      const [data, slicerRes] = await Promise.all([
+        requestJson('/api/materials/library'),
+        requestJson('/api/workflow/slicer/filaments').catch(() => null),
+      ]);
       setLib(data);
+      if (slicerRes) {
+        const list = Array.isArray(slicerRes.custom_presets)
+          ? slicerRes.custom_presets
+          : Array.isArray(slicerRes.filaments)
+            ? slicerRes.filaments
+            : [];
+        setCustomProfiles(list);
+      }
       setError('');
     } catch (err) {
       setError(err.message);
@@ -581,9 +605,6 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
 
   useEffect(() => {
     load();
-    requestJson('/api/workflow/slicer/filaments')
-      .then((res) => setCustomProfiles(Array.isArray(res?.filaments) ? res.filaments : []))
-      .catch(() => {});
     window.addEventListener('printlab:refresh', load);
     return () => window.removeEventListener('printlab:refresh', load);
   }, []);
@@ -625,6 +646,7 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         nominal_weight_g: Number(newForm.nominal_weight_g) || 1000,
         remaining_grams: isUnopened ? Number(newForm.nominal_weight_g) || 1000 : Number(newForm.remaining_grams),
       });
+      rememberMaterial(newForm.material);
       rememberBrand(newForm.brand);
       rememberSubtype(newForm.subtype);
       setLib(res.library);
@@ -778,6 +800,7 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         payload.remaining_grams = Number(editForm.remaining_grams);
       }
       const res = await writeLib(`/api/materials/library/spools/${encodeURIComponent(editSpool.id)}`, 'PATCH', payload);
+      rememberMaterial(payload.material);
       rememberBrand(payload.brand);
       rememberSubtype(payload.subtype);
       setLib(res.library);
@@ -858,6 +881,24 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
   const spools = lib?.spools || [];
   const boxes = lib?.boxes || [];
 
+  const materialOptions = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    const push = (val, badge, badgeTone) => {
+      const clean = String(val || '').trim();
+      if (!clean || clean.toLowerCase() === 'other') return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ value: clean, badge, badgeTone });
+    };
+    for (const sp of spools) push(sp.material, '已用', 'used');
+    for (const m of customMaterials) push(m, '自定义', 'custom');
+    for (const p of customProfiles) push(p.material, '配置', 'profile');
+    for (const m of MATERIAL_OPTIONS) push(m, '', '');
+    return out;
+  }, [spools, customMaterials, customProfiles]);
+
   const brandOptions = useMemo(() => {
     const seen = new Set();
     const out = [];
@@ -892,7 +933,10 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
       if ((sp.material || '').toLowerCase() === mat.toLowerCase()) push(sp.subtype, '已用', 'used');
     }
     for (const st of customSubtypes) push(st, '自定义', 'custom');
-    for (const st of PRESET_SUBTYPES_BY_MATERIAL[mat] || PRESET_SUBTYPES_BY_MATERIAL.Other) {
+    for (const p of customProfiles) {
+      if ((p.material || '').toLowerCase() === mat.toLowerCase()) push(p.subtype, '配置', 'profile');
+    }
+    for (const st of PRESET_SUBTYPES_BY_MATERIAL[mat] || PRESET_SUBTYPES_BY_MATERIAL._default) {
       push(st, '', '');
     }
     for (const sp of spools) {
@@ -901,10 +945,13 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
     return out;
   };
 
-  const addSubtypeOptions = useMemo(() => buildSubtypeOptions(newForm.material), [spools, customSubtypes, newForm.material]);
+  const addSubtypeOptions = useMemo(
+    () => buildSubtypeOptions(newForm.material),
+    [spools, customSubtypes, customProfiles, newForm.material],
+  );
   const editSubtypeOptions = useMemo(
     () => buildSubtypeOptions(editForm?.material || 'PLA'),
-    [spools, customSubtypes, editForm?.material],
+    [spools, customSubtypes, customProfiles, editForm?.material],
   );
   const nonAmsBoxOptions = useMemo(
     () => boxes.filter((b) => b.kind !== 'ams').map((b) => ({ value: b.id, label: b.name })),
@@ -920,7 +967,9 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
       { value: '', label: '自动 / 通用配置（Generic）' },
       ...customProfiles.map((p) => ({
         value: p.id,
-        label: `${p.id}${p.filament_id ? ` (${p.filament_id})` : ''}`,
+        label: `${p.short_name || p.id}${p.filament_id ? ` (${p.filament_id})` : ''}`,
+        badge: p.nozzle_temp ? `${p.nozzle_temp}°C` : '',
+        badgeTone: 'profile',
       })),
     ],
     [customProfiles],
@@ -1695,10 +1744,10 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   <CreatableDropdown
                     value={newForm.material}
                     onChange={(val) => setNewForm((f) => ({ ...f, material: val }))}
-                    options={MATERIAL_SELECT_OPTIONS}
-                    placeholder="选择材质分类"
-                    creatable={false}
-                    searchable={false}
+                    options={materialOptions}
+                    onAddOption={rememberMaterial}
+                    placeholder="选择或添加材质分类"
+                    addPlaceholder="搜索或输入新材质（如 PPA / PEEK）回车添加…"
                   />
                 </div>
                 <div className="field">
@@ -1774,6 +1823,7 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                         slicer_profile: val,
                         brand: prof?.vendor || f.brand,
                         material: prof?.material || f.material,
+                        subtype: prof?.subtype || f.subtype,
                       }));
                     }}
                     options={profileSelectOptions}
@@ -1887,10 +1937,10 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   <CreatableDropdown
                     value={editForm.material}
                     onChange={(val) => setEditForm((f) => ({ ...f, material: val }))}
-                    options={MATERIAL_SELECT_OPTIONS}
-                    placeholder="选择材质"
-                    creatable={false}
-                    searchable={false}
+                    options={materialOptions}
+                    onAddOption={rememberMaterial}
+                    placeholder="选择或添加材质"
+                    addPlaceholder="搜索或输入新材质回车添加…"
                   />
                 </div>
                 <div className="field">
