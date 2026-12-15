@@ -327,6 +327,20 @@ def analyze_frame_with_vision(
     }
 
 
+def _format_astrbot_error(status_code: int, raw_text: str) -> str:
+    snippet = (raw_text or "").strip()[:240]
+    low = snippet.lower()
+    if "weixin_oc" in low and (
+        "failed to send" in low or "context_token" in low or "prepare failed" in low or "ret=-2" in low
+    ):
+        return (
+            "微信推送失败（weixin_oc 通道超过 24 小时未互动，context_token 令牌已过期）："
+            "请在微信给机器人随便发一条消息即可立刻恢复；如需永久免续期推送，建议改用企业微信应用（wecom）接入 AstrBot。"
+            f"（HTTP {status_code}）"
+        )
+    return f"AstrBot 推送失败（HTTP {status_code}）：{snippet}"
+
+
 def push_to_astrbot(
     text: str,
     *,
@@ -375,10 +389,10 @@ def push_to_astrbot(
             json={"umo": umo, "message": parts},
         )
         if res.status_code >= 400:
-            raise core.WorkflowError(f"AstrBot 推送失败（HTTP {res.status_code}）：{res.text[:220]}")
+            raise core.WorkflowError(_format_astrbot_error(res.status_code, res.text))
         body = res.json()
         if isinstance(body, dict) and body.get("status") not in {None, "ok"}:
-            raise core.WorkflowError(f"AstrBot 返回错误：{body.get('message') or body}")
+            raise core.WorkflowError(_format_astrbot_error(res.status_code, str(body.get("message") or body)))
 
     return {
         "sent": True,

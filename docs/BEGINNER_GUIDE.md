@@ -295,5 +295,6 @@ PRINTLAB_SYNC_URL="http://<宿主机IP>:8018" python3 scripts/sync_bambu_filamen
 | 网页操作提示 **`403 Forbidden`** | 访问的域名/IP 不在允许列表中 | 检查 `.env` 中 `PRINTLAB_ALLOW_PRIVATE_LAN=1`；若使用自定义域名或非私网段，填入 `PRINTLAB_ALLOWED_HOSTS` |
 | 手机连上 ZeroTier 但打不开 `8018` 端口 | 宿主机仅绑定了物理 LAN IP 或防火墙拦截了 `zt*` 接口 | 确认 `.env` 中 `PRINTLAB_BIND_IP=0.0.0.0` 并重启容器；OpenWrt 需将 `zt*` 接口加入 `lan` 防火墙区域 |
 | 微信发 `/bambu` 机器人没反应或拒绝 | `allowed_umos` 未配置或 `bridge_token` 不一致 | 微信发 `/sid` 核对 UMO，确认 AstrBot 插件与 `wechat-bridge.json` 中的 Token 与 UMO 完全一致 |
+| 微信收不到打印/炒面主动推送（报 `weixin_oc ... ret=-2 / prepare failed`） | `weixin_oc` 协议要求约 24 小时内有用户互动刷新 `context_token` | **临时恢复**：在微信给机器人随便发一条消息即可刷新令牌；**永久解决**：改用「企业微信自建应用（`wecom`）+ 微信插件」接入 AstrBot，在普通微信里永久无 24h 限制接收推送 |
 | AI 设计台无法直接构建 CAD 或 3D 拆件报错 | Docker 构建时未开启 CAD/Blender 参数 | 在 `.env` 设置 `PRINTLAB_INSTALL_CAD=1` 与 `PRINTLAB_INSTALL_BLENDER=1`，重新运行 `docker compose up -d --build` |
 | 点击「发送到 Bambu Studio」浏览器无反应 | 本机尚未安装 Bambu Studio 或未关联 URL 协议 | 先在电脑安装官方 Bambu Studio 并启动过一次；或直接点击「下载 3MF」手动拖入切片软件 |

@@ -219,11 +219,12 @@ def clear_logs() -> dict:
 
 
 def _read_state() -> dict:
-    data = core.read_json(_runtime_state_path(), {"last_fired": {}, "last_daily": {}})
+    data = core.read_json(_runtime_state_path(), {"last_fired": {}, "last_daily": {}, "last_started": {}})
     if not isinstance(data, dict):
-        return {"last_fired": {}, "last_daily": {}}
+        return {"last_fired": {}, "last_daily": {}, "last_started": {}}
     data.setdefault("last_fired", {})
     data.setdefault("last_daily", {})
+    data.setdefault("last_started", {})
     return data
 
 
@@ -734,6 +735,11 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
     state = _read_state()
     state_dirty = False
     executed: list[dict] = []
+    cur_task_name = str((pr or {}).get("current_print") or "").strip()
+    cur_progress = (pr or {}).get("progress")
+    if cur_gstate in {"FINISH", "FAILED"} and state["last_started"]:
+        state["last_started"] = {}
+        state_dirty = True
 
     for rule in rules:
         rid = rule["id"]
@@ -746,8 +752,18 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
         # 1. Event-based triggers (require observed state transition; never fire on very first boot read)
         if ttype == "print_started":
             if prev_gstate and cur_gstate == "RUNNING" and prev_gstate not in {"RUNNING", "PAUSE"}:
-                if _cooldown_ok(state, fire_key, cooldown, now_ts):
+                last_st = state["last_started"].get(rid) if isinstance(state["last_started"].get(rid), dict) else {}
+                same_task = bool(cur_task_name and last_st.get("task") == cur_task_name)
+                elapsed_since_start = now_ts - float(last_st.get("at") or 0.0)
+                debounce_sec = max(cooldown, 300)
+                is_dup_same_task = same_task and (
+                    elapsed_since_start < debounce_sec
+                    or (prev_gstate == "IDLE" and cur_progress is not None and int(cur_progress) > 5)
+                )
+                if not is_dup_same_task and _cooldown_ok(state, fire_key, cooldown, now_ts):
                     reason = f"检测到 P1S 状态由 {prev_gstate} 进入 RUNNING"
+                    state["last_started"][rid] = {"task": cur_task_name, "at": now_ts}
+                    state_dirty = True
 
         elif ttype == "print_finished":
             if prev_gstate in {"RUNNING", "PAUSE", "PREPARE"} and cur_gstate == "FINISH":

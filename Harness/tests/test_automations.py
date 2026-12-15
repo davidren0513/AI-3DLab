@@ -156,6 +156,50 @@ def test_automations_triggers_and_cooldowns(client):
         assert r3 == []
 
 
+def test_print_started_same_task_debounce_and_weixin_oc_error_hint(client):
+    for r in automations.list_view()["rules"]:
+        automations.delete_rule(r["id"])
+    automations.save_rule(
+        rule_id="r-start",
+        name="开打提醒",
+        enabled=True,
+        trigger={"type": "print_started"},
+        actions=[{"type": "wechat_notify", "message": "开打 {task}", "attach_camera": False}],
+        cooldown_seconds=0,
+    )
+    pushes = []
+    with mock.patch.object(
+        print_guard,
+        "push_to_astrbot",
+        side_effect=lambda msg, *, jpg_bytes=None, filename="x.jpg", cfg=None: (pushes.append(msg), {"sent": True})[1],
+    ):
+        idle_dev = {"state": "online", "printer": {"gcode_state": "IDLE", "current_print": None, "progress": 0}}
+        run1 = {"state": "online", "printer": {"gcode_state": "RUNNING", "current_print": "hat_plate_2", "progress": 1}}
+        run_mid = {"state": "online", "printer": {"gcode_state": "RUNNING", "current_print": "hat_plate_2", "progress": 15}}
+        fin_dev = {"state": "online", "printer": {"gcode_state": "FINISH", "current_print": "hat_plate_2", "progress": 100}}
+
+        # Boot as IDLE -> start hat_plate_2 -> fires once
+        assert automations.evaluate_once(dev=idle_dev) == []
+        assert len(automations.evaluate_once(dev=run1)) == 1
+        assert len(pushes) == 1
+
+        # Brief MQTT IDLE glitch mid-print then back to RUNNING for same task -> debounced!
+        assert automations.evaluate_once(dev=idle_dev) == []
+        assert automations.evaluate_once(dev=run_mid) == []
+        assert len(pushes) == 1
+
+        # After real FINISH, re-printing the same task DOES fire again
+        assert automations.evaluate_once(dev=fin_dev) == []
+        assert len(automations.evaluate_once(dev=run1)) == 1
+        assert len(pushes) == 2
+
+    hint = print_guard._format_astrbot_error(
+        400,
+        '{"status":"error","message":"Failed to send message: weixin_oc(weixin_personal_pjnf) failed to send 1 message segment(s)"}',
+    )
+    assert "24 小时" in hint and "context_token" in hint and "wecom" in hint
+
+
 def test_role_tools_automation_upsert_and_l3_delete(client):
     res, ui, pend = role_tools.execute_tool_call(
         "mike",
