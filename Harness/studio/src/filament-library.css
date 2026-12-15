@@ -839,3 +839,202 @@ button.fl-stat.active {
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
   pointer-events: none;
 }
+
+/* Creatable dropdown (Brand & Subtype) */
+.fl-field-label {
+  display: block;
+}
+
+.fl-combo {
+  position: relative;
+  width: 100%;
+}
+
+.fl-combo-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid, #fff);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fl-combo-trigger:hover {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 45%, var(--line));
+}
+
+.fl-combo.is-open .fl-combo-trigger {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.14));
+}
+
+.fl-combo-trigger.is-placeholder .fl-combo-value {
+  color: var(--muted);
+}
+
+.fl-combo-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-combo-chevron {
+  color: var(--muted);
+  transition: transform 0.16s ease;
+}
+
+.fl-combo.is-open .fl-combo-chevron {
+  transform: rotate(180deg);
+  color: var(--accent, #2563eb);
+}
+
+.fl-combo-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--panel-solid, #fff);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.fl-combo-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--faint, #f8fafc);
+}
+
+.fl-combo-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid, #fff);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.fl-combo-input:focus {
+  outline: none;
+  border-color: var(--accent, #2563eb);
+}
+
+.fl-combo-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--accent, #2563eb);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fl-combo-add-btn:hover {
+  filter: brightness(0.95);
+}
+
+.fl-combo-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fl-combo-option {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--text);
+  transition: background 0.12s ease;
+}
+
+.fl-combo-option:hover {
+  background: var(--hover, rgba(15, 23, 42, 0.05));
+}
+
+.fl-combo-option.is-selected {
+  background: var(--accent-soft, rgba(37, 99, 235, 0.1));
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.fl-combo-option.is-create {
+  justify-content: flex-start;
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent, #2563eb) 8%, transparent);
+}
+
+.fl-combo-option.is-create:hover {
+  background: color-mix(in srgb, var(--accent, #2563eb) 14%, transparent);
+}
+
+.fl-combo-opt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-combo-opt-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fl-combo-badge {
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--muted);
+}
+
+.fl-combo-badge.used {
+  background: rgba(34, 197, 94, 0.14);
+  color: #15803d;
+}
+
+.fl-combo-badge.custom {
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent, #2563eb);
+}
+
+.fl-combo-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}

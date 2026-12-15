@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   RefreshCw,
   Plus,
@@ -18,6 +18,8 @@ import {
   Archive,
   PackageOpen,
   GripVertical,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { requestJson } from './request-json';
 import CustomFilamentModal from './CustomFilamentModal';
@@ -41,6 +43,200 @@ const PRESET_COLORS = [
 ];
 
 const MATERIAL_OPTIONS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA', 'PC', 'PVA', 'Support', 'Other'];
+
+const PRESET_BRANDS = ['Bambu Lab', 'JAYO', 'CAILAB', 'SUNLU 三绿', 'eSUN 易生', 'TINMORRY 天瑞', 'Polymaker', 'Kexcelled'];
+
+const PRESET_SUBTYPES_BY_MATERIAL = {
+  PLA: ['Basic', 'Matte', 'PLA+', 'Silk', 'Silk+', 'Lite', 'High Speed', 'Sparkle', 'Marble', 'Wood', 'CF', 'Glow', 'Translucent'],
+  PETG: ['Basic', 'HF', 'Translucent', 'Matte', 'CF'],
+  TPU: ['95A', '95A HF', '90A', '85A', 'AMS', 'Air'],
+  ABS: ['Basic', 'GF', 'CF'],
+  ASA: ['Basic', 'Aero', 'CF'],
+  PA: ['PAHT-CF', 'PA6-CF', 'PA6-GF', 'PA-CF'],
+  PC: ['Basic', 'FR'],
+  PVA: ['Basic'],
+  Support: ['For PLA', 'For PLA/PETG', 'For PA/PET', 'W'],
+  Other: ['Basic', 'Matte', 'Silk', 'CF', 'GF', 'HF'],
+};
+
+const BRAND_STORAGE_KEY = 'ai3dlab.filament.custom_brands';
+const SUBTYPE_STORAGE_KEY = 'ai3dlab.filament.custom_subtypes';
+
+function readStoredList(key) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map((v) => String(v || '').trim()).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredList(key, items) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(items.slice(0, 80)));
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+}
+
+function CreatableDropdown({
+  value,
+  onChange,
+  options = [],
+  onAddOption,
+  placeholder = '请选择或添加',
+  addPlaceholder = '搜索或输入新项后回车添加…',
+  allowEmpty = false,
+  emptyLabel = '不填 / 留空',
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const wrapRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDocDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+        setDraft('');
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setDraft('');
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
+
+  const trimmed = draft.trim();
+  const filtered = useMemo(() => {
+    if (!trimmed) return options;
+    const q = trimmed.toLowerCase();
+    return options.filter((o) => o.value.toLowerCase().includes(q));
+  }, [options, trimmed]);
+
+  const exactMatch = useMemo(() => {
+    if (!trimmed) return true;
+    const q = trimmed.toLowerCase();
+    return options.some((o) => o.value.toLowerCase() === q);
+  }, [options, trimmed]);
+
+  function selectValue(next) {
+    onChange(next);
+    setOpen(false);
+    setDraft('');
+  }
+
+  function commitCreate() {
+    if (!trimmed) return;
+    const existing = options.find((o) => o.value.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      selectValue(existing.value);
+      return;
+    }
+    onAddOption?.(trimmed);
+    selectValue(trimmed);
+  }
+
+  return (
+    <div className={`fl-combo ${open ? 'is-open' : ''}`} ref={wrapRef}>
+      <button
+        type="button"
+        className={`fl-combo-trigger ${value ? '' : 'is-placeholder'}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="fl-combo-value">{value || placeholder}</span>
+        <ChevronDown size={16} className="fl-combo-chevron" />
+      </button>
+
+      {open && (
+        <div className="fl-combo-menu" role="listbox">
+          <div className="fl-combo-search-row">
+            <input
+              ref={inputRef}
+              type="text"
+              className="fl-combo-input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (trimmed) {
+                    commitCreate();
+                  } else if (filtered.length > 0) {
+                    selectValue(filtered[0].value);
+                  }
+                }
+              }}
+              placeholder={addPlaceholder}
+            />
+            {trimmed && !exactMatch && (
+              <button type="button" className="fl-combo-add-btn" onClick={commitCreate}>
+                <Plus size={14} /> 添加
+              </button>
+            )}
+          </div>
+
+          <div className="fl-combo-list">
+            {trimmed && !exactMatch && (
+              <button type="button" className="fl-combo-option is-create" onClick={commitCreate}>
+                <Plus size={14} />
+                <span>添加并使用「{trimmed}」</span>
+              </button>
+            )}
+            {allowEmpty && !trimmed && (
+              <button
+                type="button"
+                className={`fl-combo-option ${!value ? 'is-selected' : ''}`}
+                onClick={() => selectValue('')}
+              >
+                <span className="muted">{emptyLabel}</span>
+                {!value && <Check size={14} />}
+              </button>
+            )}
+            {filtered.map((opt) => {
+              const selected = (value || '').toLowerCase() === opt.value.toLowerCase();
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`fl-combo-option ${selected ? 'is-selected' : ''}`}
+                  onClick={() => selectValue(opt.value)}
+                >
+                  <span className="fl-combo-opt-text">{opt.value}</span>
+                  <span className="fl-combo-opt-right">
+                    {opt.badge && <em className={`fl-combo-badge ${opt.badgeTone || ''}`}>{opt.badge}</em>}
+                    {selected && <Check size={14} />}
+                  </span>
+                </button>
+              );
+            })}
+            {filtered.length === 0 && !trimmed && (
+              <div className="fl-combo-empty">暂无可选项，请在上方输入添加</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const SOURCE_LABELS = {
   ams_rfid: 'AMS RFID 自动读取',
@@ -295,6 +491,30 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
   const [dragOverBoxId, setDragOverBoxId] = useState('');
   const [dragOverAmsKey, setDragOverAmsKey] = useState('');
   const [customProfiles, setCustomProfiles] = useState([]);
+  const [customBrands, setCustomBrands] = useState(() => readStoredList(BRAND_STORAGE_KEY));
+  const [customSubtypes, setCustomSubtypes] = useState(() => readStoredList(SUBTYPE_STORAGE_KEY));
+
+  function rememberBrand(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    setCustomBrands((prev) => {
+      if (prev.some((x) => x.toLowerCase() === clean.toLowerCase())) return prev;
+      const next = [clean, ...prev];
+      writeStoredList(BRAND_STORAGE_KEY, next);
+      return next;
+    });
+  }
+
+  function rememberSubtype(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    setCustomSubtypes((prev) => {
+      if (prev.some((x) => x.toLowerCase() === clean.toLowerCase())) return prev;
+      const next = [clean, ...prev];
+      writeStoredList(SUBTYPE_STORAGE_KEY, next);
+      return next;
+    });
+  }
 
   // Add spool form
   const [newForm, setNewForm] = useState({
@@ -378,6 +598,8 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         nominal_weight_g: Number(newForm.nominal_weight_g) || 1000,
         remaining_grams: isUnopened ? Number(newForm.nominal_weight_g) || 1000 : Number(newForm.remaining_grams),
       });
+      rememberBrand(newForm.brand);
+      rememberSubtype(newForm.subtype);
       setLib(res.library);
       setAddOpen(false);
       setNotice(isUnopened ? `已登记未拆封库存「${res.spool.name}」（${res.spool.id}）。` : `已入库新耗材「${res.spool.name}」（${res.spool.id}）。`);
@@ -529,6 +751,8 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         payload.remaining_grams = Number(editForm.remaining_grams);
       }
       const res = await writeLib(`/api/materials/library/spools/${encodeURIComponent(editSpool.id)}`, 'PATCH', payload);
+      rememberBrand(payload.brand);
+      rememberSubtype(payload.subtype);
       setLib(res.library);
       setEditSpool(null);
       setNotice(`已更新「${res.spool.name}」的信息与余量。`);
@@ -606,6 +830,55 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
 
   const spools = lib?.spools || [];
   const boxes = lib?.boxes || [];
+
+  const brandOptions = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    const push = (val, badge, badgeTone) => {
+      const clean = String(val || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ value: clean, badge, badgeTone });
+    };
+    for (const sp of spools) push(sp.brand, '已用', 'used');
+    for (const b of customBrands) push(b, '自定义', 'custom');
+    for (const p of customProfiles) push(p.vendor, '配置', 'profile');
+    for (const b of PRESET_BRANDS) push(b, '', '');
+    return out;
+  }, [spools, customBrands, customProfiles]);
+
+  const buildSubtypeOptions = (materialName) => {
+    const mat = String(materialName || 'PLA').trim();
+    const seen = new Set();
+    const out = [];
+    const push = (val, badge, badgeTone) => {
+      const clean = String(val || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ value: clean, badge, badgeTone });
+    };
+    for (const sp of spools) {
+      if ((sp.material || '').toLowerCase() === mat.toLowerCase()) push(sp.subtype, '已用', 'used');
+    }
+    for (const st of customSubtypes) push(st, '自定义', 'custom');
+    for (const st of PRESET_SUBTYPES_BY_MATERIAL[mat] || PRESET_SUBTYPES_BY_MATERIAL.Other) {
+      push(st, '', '');
+    }
+    for (const sp of spools) {
+      if ((sp.material || '').toLowerCase() !== mat.toLowerCase()) push(sp.subtype, '已用', 'used');
+    }
+    return out;
+  };
+
+  const addSubtypeOptions = useMemo(() => buildSubtypeOptions(newForm.material), [spools, customSubtypes, newForm.material]);
+  const editSubtypeOptions = useMemo(
+    () => buildSubtypeOptions(editForm?.material || 'PLA'),
+    [spools, customSubtypes, editForm?.material],
+  );
   const summary = lib?.summary || { total: 0, active: 0, unopened: 0, in_ams: 0, low: 0, empty_spools: 0, material_types: 0 };
   const defaultStorageBoxId =
     boxes.find((b) => ['drybox', 'shelf', 'cabinet'].includes(b.kind))?.id ||
@@ -1384,21 +1657,29 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     ))}
                   </select>
                 </label>
-                <label className="field">
-                  子系列（如 Basic / Matte / Silk / 95A）
-                  <input
+                <div className="field">
+                  <span className="fl-field-label">子系列（如 Basic / Matte / Silk / 95A）</span>
+                  <CreatableDropdown
                     value={newForm.subtype}
-                    onChange={(e) => setNewForm((f) => ({ ...f, subtype: e.target.value }))}
+                    onChange={(val) => setNewForm((f) => ({ ...f, subtype: val }))}
+                    options={addSubtypeOptions}
+                    onAddOption={rememberSubtype}
+                    placeholder="选择或添加子系列"
+                    addPlaceholder="搜索或输入新子系列后回车添加…"
+                    allowEmpty
                   />
-                </label>
-                <label className="field">
-                  品牌
-                  <input
+                </div>
+                <div className="field">
+                  <span className="fl-field-label">品牌</span>
+                  <CreatableDropdown
                     value={newForm.brand}
-                    onChange={(e) => setNewForm((f) => ({ ...f, brand: e.target.value }))}
-                    placeholder="例如：Bambu Lab / 三绿 / 天瑞"
+                    onChange={(val) => setNewForm((f) => ({ ...f, brand: val }))}
+                    options={brandOptions}
+                    onAddOption={rememberBrand}
+                    placeholder="选择或添加品牌"
+                    addPlaceholder="搜索或输入新品牌后回车添加…"
                   />
-                </label>
+                </div>
                 <label className="field">
                   颜色名称
                   <input
@@ -1552,10 +1833,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   名称
                   <input value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
                 </label>
-                <label className="field">
-                  品牌
-                  <input value={editForm.brand} onChange={(e) => setEditForm((f) => ({ ...f, brand: e.target.value }))} />
-                </label>
+                <div className="field">
+                  <span className="fl-field-label">品牌</span>
+                  <CreatableDropdown
+                    value={editForm.brand}
+                    onChange={(val) => setEditForm((f) => ({ ...f, brand: val }))}
+                    options={brandOptions}
+                    onAddOption={rememberBrand}
+                    placeholder="选择或添加品牌"
+                    addPlaceholder="搜索或输入新品牌后回车添加…"
+                  />
+                </div>
                 <label className="field">
                   材质
                   <select
@@ -1569,6 +1857,18 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     ))}
                   </select>
                 </label>
+                <div className="field">
+                  <span className="fl-field-label">子系列</span>
+                  <CreatableDropdown
+                    value={editForm.subtype}
+                    onChange={(val) => setEditForm((f) => ({ ...f, subtype: val }))}
+                    options={editSubtypeOptions}
+                    onAddOption={rememberSubtype}
+                    placeholder="选择或添加子系列"
+                    addPlaceholder="搜索或输入新子系列后回车添加…"
+                    allowEmpty
+                  />
+                </div>
                 <label className="field">
                   颜色名称
                   <input
