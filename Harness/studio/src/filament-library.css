@@ -774,6 +774,7 @@ button.fl-stat.active {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
+  align-items: end;
 }
 
 .fl-modal-actions {
@@ -909,6 +910,11 @@ button.fl-stat.active {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.fl-combo.is-up .fl-combo-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .fl-combo-search-row {

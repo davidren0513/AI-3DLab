@@ -80,6 +80,15 @@ function writeStoredList(key, items) {
   }
 }
 
+const BOX_KIND_OPTIONS = [
+  { value: 'drybox', label: '密封防潮箱' },
+  { value: 'unopened_stock', label: '未拆封库存货架/箱' },
+  { value: 'cabinet', label: '耗材展示柜' },
+  { value: 'shelf', label: '桌面料架' },
+];
+
+const MATERIAL_SELECT_OPTIONS = MATERIAL_OPTIONS.map((m) => ({ value: m, label: m }));
+
 function CreatableDropdown({
   value,
   onChange,
@@ -89,6 +98,9 @@ function CreatableDropdown({
   addPlaceholder = '搜索或输入新项后回车添加…',
   allowEmpty = false,
   emptyLabel = '不填 / 留空',
+  creatable = true,
+  searchable = true,
+  openUp = false,
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -118,23 +130,34 @@ function CreatableDropdown({
   }, [open]);
 
   useEffect(() => {
-    if (open) {
+    if (open && searchable) {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open]);
+  }, [open, searchable]);
 
+  const optLabel = (opt) => String(opt.label ?? opt.value ?? '');
   const trimmed = draft.trim();
   const filtered = useMemo(() => {
-    if (!trimmed) return options;
+    if (!searchable || !trimmed) return options;
     const q = trimmed.toLowerCase();
-    return options.filter((o) => o.value.toLowerCase().includes(q));
-  }, [options, trimmed]);
+    return options.filter(
+      (o) => optLabel(o).toLowerCase().includes(q) || String(o.value ?? '').toLowerCase().includes(q),
+    );
+  }, [options, searchable, trimmed]);
 
   const exactMatch = useMemo(() => {
-    if (!trimmed) return true;
+    if (!creatable || !trimmed) return true;
     const q = trimmed.toLowerCase();
-    return options.some((o) => o.value.toLowerCase() === q);
-  }, [options, trimmed]);
+    return options.some((o) => String(o.value ?? '').toLowerCase() === q || optLabel(o).toLowerCase() === q);
+  }, [options, creatable, trimmed]);
+
+  const selectedOption = useMemo(() => {
+    const valStr = String(value ?? '');
+    return options.find((o) => String(o.value ?? '') === valStr) ||
+      options.find((o) => String(o.value ?? '').toLowerCase() === valStr.toLowerCase());
+  }, [options, value]);
+
+  const displayText = selectedOption ? optLabel(selectedOption) : String(value || '');
 
   function selectValue(next) {
     onChange(next);
@@ -143,8 +166,8 @@ function CreatableDropdown({
   }
 
   function commitCreate() {
-    if (!trimmed) return;
-    const existing = options.find((o) => o.value.toLowerCase() === trimmed.toLowerCase());
+    if (!creatable || !trimmed) return;
+    const existing = options.find((o) => String(o.value ?? '').toLowerCase() === trimmed.toLowerCase());
     if (existing) {
       selectValue(existing.value);
       return;
@@ -154,48 +177,50 @@ function CreatableDropdown({
   }
 
   return (
-    <div className={`fl-combo ${open ? 'is-open' : ''}`} ref={wrapRef}>
+    <div className={`fl-combo ${open ? 'is-open' : ''} ${openUp ? 'is-up' : ''}`} ref={wrapRef}>
       <button
         type="button"
-        className={`fl-combo-trigger ${value ? '' : 'is-placeholder'}`}
+        className={`fl-combo-trigger ${displayText ? '' : 'is-placeholder'}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="fl-combo-value">{value || placeholder}</span>
+        <span className="fl-combo-value">{displayText || placeholder}</span>
         <ChevronDown size={16} className="fl-combo-chevron" />
       </button>
 
       {open && (
         <div className="fl-combo-menu" role="listbox">
-          <div className="fl-combo-search-row">
-            <input
-              ref={inputRef}
-              type="text"
-              className="fl-combo-input"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (trimmed) {
-                    commitCreate();
-                  } else if (filtered.length > 0) {
-                    selectValue(filtered[0].value);
+          {searchable && (
+            <div className="fl-combo-search-row">
+              <input
+                ref={inputRef}
+                type="text"
+                className="fl-combo-input"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (creatable && trimmed) {
+                      commitCreate();
+                    } else if (filtered.length > 0) {
+                      selectValue(filtered[0].value);
+                    }
                   }
-                }
-              }}
-              placeholder={addPlaceholder}
-            />
-            {trimmed && !exactMatch && (
-              <button type="button" className="fl-combo-add-btn" onClick={commitCreate}>
-                <Plus size={14} /> 添加
-              </button>
-            )}
-          </div>
+                }}
+                placeholder={addPlaceholder}
+              />
+              {creatable && trimmed && !exactMatch && (
+                <button type="button" className="fl-combo-add-btn" onClick={commitCreate}>
+                  <Plus size={14} /> 添加
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="fl-combo-list">
-            {trimmed && !exactMatch && (
+            {creatable && trimmed && !exactMatch && (
               <button type="button" className="fl-combo-option is-create" onClick={commitCreate}>
                 <Plus size={14} />
                 <span>添加并使用「{trimmed}」</span>
@@ -212,15 +237,17 @@ function CreatableDropdown({
               </button>
             )}
             {filtered.map((opt) => {
-              const selected = (value || '').toLowerCase() === opt.value.toLowerCase();
+              const selected =
+                String(value ?? '') === String(opt.value ?? '') ||
+                (value && String(value).toLowerCase() === String(opt.value ?? '').toLowerCase());
               return (
                 <button
-                  key={opt.value}
+                  key={`${opt.value}`}
                   type="button"
                   className={`fl-combo-option ${selected ? 'is-selected' : ''}`}
                   onClick={() => selectValue(opt.value)}
                 >
-                  <span className="fl-combo-opt-text">{opt.value}</span>
+                  <span className="fl-combo-opt-text">{optLabel(opt)}</span>
                   <span className="fl-combo-opt-right">
                     {opt.badge && <em className={`fl-combo-badge ${opt.badgeTone || ''}`}>{opt.badge}</em>}
                     {selected && <Check size={14} />}
@@ -228,8 +255,8 @@ function CreatableDropdown({
                 </button>
               );
             })}
-            {filtered.length === 0 && !trimmed && (
-              <div className="fl-combo-empty">暂无可选项，请在上方输入添加</div>
+            {filtered.length === 0 && (!creatable || !trimmed) && (
+              <div className="fl-combo-empty">{creatable ? '暂无可选项，请在上方输入添加' : '无匹配选项'}</div>
             )}
           </div>
         </div>
@@ -878,6 +905,25 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
   const editSubtypeOptions = useMemo(
     () => buildSubtypeOptions(editForm?.material || 'PLA'),
     [spools, customSubtypes, editForm?.material],
+  );
+  const nonAmsBoxOptions = useMemo(
+    () => boxes.filter((b) => b.kind !== 'ams').map((b) => ({ value: b.id, label: b.name })),
+    [boxes],
+  );
+  const allBoxOptions = useMemo(() => boxes.map((b) => ({ value: b.id, label: b.name })), [boxes]);
+  const unsealBoxOptions = useMemo(
+    () => boxes.filter((b) => !['unopened_stock', 'empty_bin'].includes(b.kind)).map((b) => ({ value: b.id, label: b.name })),
+    [boxes],
+  );
+  const profileSelectOptions = useMemo(
+    () => [
+      { value: '', label: '自动 / 通用配置（Generic）' },
+      ...customProfiles.map((p) => ({
+        value: p.id,
+        label: `${p.id}${p.filament_id ? ` (${p.filament_id})` : ''}`,
+      })),
+    ],
+    [customProfiles],
   );
   const summary = lib?.summary || { total: 0, active: 0, unopened: 0, in_ams: 0, low: 0, empty_spools: 0, material_types: 0 };
   const defaultStorageBoxId =
@@ -1644,19 +1690,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               </div>
 
               <div className="fl-form-grid">
-                <label className="field">
-                  材质分类
-                  <select
+                <div className="field">
+                  <span className="fl-field-label">材质分类</span>
+                  <CreatableDropdown
                     value={newForm.material}
-                    onChange={(e) => setNewForm((f) => ({ ...f, material: e.target.value }))}
-                  >
-                    {MATERIAL_OPTIONS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={(val) => setNewForm((f) => ({ ...f, material: val }))}
+                    options={MATERIAL_SELECT_OPTIONS}
+                    placeholder="选择材质分类"
+                    creatable={false}
+                    searchable={false}
+                  />
+                </div>
                 <div className="field">
                   <span className="fl-field-label">子系列（如 Basic / Matte / Silk / 95A）</span>
                   <CreatableDropdown
@@ -1688,21 +1732,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     placeholder="例如：哑光白 / 烈焰红"
                   />
                 </label>
-                <label className="field">
-                  放入收纳盒
-                  <select
+                <div className="field">
+                  <span className="fl-field-label">放入收纳盒</span>
+                  <CreatableDropdown
                     value={newForm.box_id}
-                    onChange={(e) => setNewForm((f) => ({ ...f, box_id: e.target.value }))}
-                  >
-                    {boxes
-                      .filter((b) => b.kind !== 'ams')
-                      .map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                    onChange={(val) => setNewForm((f) => ({ ...f, box_id: val }))}
+                    options={nonAmsBoxOptions}
+                    placeholder="选择收纳盒"
+                    creatable={false}
+                    searchable={false}
+                  />
+                </div>
                 <label className="field">
                   标称净重 (g)
                   <input
@@ -1723,12 +1763,11 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     onChange={(e) => setNewForm((f) => ({ ...f, remaining_grams: e.target.value }))}
                   />
                 </label>
-                <label className="field">
-                  关联自定义切片配置（拖入 AMS 时自动下发到 P1S）
-                  <select
+                <div className="field">
+                  <span className="fl-field-label">关联自定义切片配置（拖入 AMS 时自动下发到 P1S）</span>
+                  <CreatableDropdown
                     value={newForm.slicer_profile || ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       const prof = customProfiles.find((p) => p.id === val || p.name === val);
                       setNewForm((f) => ({
                         ...f,
@@ -1737,15 +1776,14 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                         material: prof?.material || f.material,
                       }));
                     }}
-                  >
-                    <option value="">自动 / 通用配置（Generic）</option>
-                    {customProfiles.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.id} {p.filament_id ? `(${p.filament_id})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={profileSelectOptions}
+                    placeholder="自动 / 通用配置（Generic）"
+                    addPlaceholder="搜索自定义切片配置…"
+                    creatable={false}
+                    searchable={customProfiles.length > 5}
+                    openUp
+                  />
+                </div>
                 <label className="field">
                   备注（可选）
                   <input
@@ -1844,19 +1882,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     addPlaceholder="搜索或输入新品牌后回车添加…"
                   />
                 </div>
-                <label className="field">
-                  材质
-                  <select
+                <div className="field">
+                  <span className="fl-field-label">材质</span>
+                  <CreatableDropdown
                     value={editForm.material}
-                    onChange={(e) => setEditForm((f) => ({ ...f, material: e.target.value }))}
-                  >
-                    {MATERIAL_OPTIONS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={(val) => setEditForm((f) => ({ ...f, material: val }))}
+                    options={MATERIAL_SELECT_OPTIONS}
+                    placeholder="选择材质"
+                    creatable={false}
+                    searchable={false}
+                  />
+                </div>
                 <div className="field">
                   <span className="fl-field-label">子系列</span>
                   <CreatableDropdown
@@ -1884,19 +1920,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     onChange={(e) => setEditForm((f) => ({ ...f, color_hex: e.target.value.toUpperCase() }))}
                   />
                 </label>
-                <label className="field">
-                  所在收纳盒
-                  <select
+                <div className="field">
+                  <span className="fl-field-label">所在收纳盒</span>
+                  <CreatableDropdown
                     value={editForm.box_id}
-                    onChange={(e) => setEditForm((f) => ({ ...f, box_id: e.target.value }))}
-                  >
-                    {boxes.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={(val) => setEditForm((f) => ({ ...f, box_id: val }))}
+                    options={allBoxOptions}
+                    placeholder="选择收纳盒"
+                    creatable={false}
+                    searchable={false}
+                  />
+                </div>
                 <label className="field">
                   标称净重 (g)
                   <input
@@ -1920,20 +1954,19 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   />
                 </label>
               </div>
-              <label className="field">
-                关联自定义切片配置（拖入 AMS 时自动写入 P1S）
-                <select
+              <div className="field">
+                <span className="fl-field-label">关联自定义切片配置（拖入 AMS 时自动写入 P1S）</span>
+                <CreatableDropdown
                   value={editForm.slicer_profile || ''}
-                  onChange={(e) => setEditForm((f) => ({ ...f, slicer_profile: e.target.value }))}
-                >
-                  <option value="">自动 / 通用配置（Generic）</option>
-                  {customProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.id} {p.filament_id ? `(${p.filament_id})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setEditForm((f) => ({ ...f, slicer_profile: val }))}
+                  options={profileSelectOptions}
+                  placeholder="自动 / 通用配置（Generic）"
+                  addPlaceholder="搜索自定义切片配置…"
+                  creatable={false}
+                  searchable={customProfiles.length > 5}
+                  openUp
+                />
+              </div>
               <label className="field">
                 备注
                 <input value={editForm.notes} onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))} />
@@ -1965,18 +1998,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               <p className="muted">
                 拆封后该卷将变为「在用/开封」状态（初始 {unsealSpool.nominal_weight_g || 1000} g / 100%），请选择拆封后放入哪个防潮盒：
               </p>
-              <label className="field">
-                移入收纳盒
-                <select value={unsealBoxId} onChange={(e) => setUnsealBoxId(e.target.value)}>
-                  {boxes
-                    .filter((b) => !['unopened_stock', 'empty_bin'].includes(b.kind))
-                    .map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <div className="field">
+                <span className="fl-field-label">移入收纳盒</span>
+                <CreatableDropdown
+                  value={unsealBoxId}
+                  onChange={setUnsealBoxId}
+                  options={unsealBoxOptions}
+                  placeholder="选择收纳盒"
+                  creatable={false}
+                  searchable={false}
+                />
+              </div>
               <div className="fl-modal-actions">
                 <button type="submit" className="button primary" disabled={!!busy}>
                   <PackageOpen size={15} />
@@ -2013,15 +2045,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                 />
               </label>
               <div className="fl-form-grid">
-                <label className="field">
-                  盒子类型
-                  <select value={boxForm.kind} onChange={(e) => setBoxForm((f) => ({ ...f, kind: e.target.value }))}>
-                    <option value="drybox">密封防潮箱</option>
-                    <option value="unopened_stock">未拆封库存货架/箱</option>
-                    <option value="cabinet">耗材展示柜</option>
-                    <option value="shelf">桌面料架</option>
-                  </select>
-                </label>
+                <div className="field">
+                  <span className="fl-field-label">盒子类型</span>
+                  <CreatableDropdown
+                    value={boxForm.kind}
+                    onChange={(val) => setBoxForm((f) => ({ ...f, kind: val }))}
+                    options={BOX_KIND_OPTIONS}
+                    placeholder="选择盒子类型"
+                    creatable={false}
+                    searchable={false}
+                  />
+                </div>
                 <label className="field">
                   容纳卷数
                   <input
@@ -2075,18 +2109,17 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               </label>
               <div className="fl-form-grid">
                 {!['ams', 'empty_bin'].includes(editBox.kind) && (
-                  <label className="field">
-                    盒子类型
-                    <select
+                  <div className="field">
+                    <span className="fl-field-label">盒子类型</span>
+                    <CreatableDropdown
                       value={editBoxForm.kind}
-                      onChange={(e) => setEditBoxForm((f) => ({ ...f, kind: e.target.value }))}
-                    >
-                      <option value="drybox">密封防潮箱</option>
-                      <option value="unopened_stock">未拆封库存货架/箱</option>
-                      <option value="cabinet">耗材展示柜</option>
-                      <option value="shelf">桌面料架</option>
-                    </select>
-                  </label>
+                      onChange={(val) => setEditBoxForm((f) => ({ ...f, kind: val }))}
+                      options={BOX_KIND_OPTIONS}
+                      placeholder="选择盒子类型"
+                      creatable={false}
+                      searchable={false}
+                    />
+                  </div>
                 )}
                 {editBox.kind !== 'ams' && (
                   <label className="field">
