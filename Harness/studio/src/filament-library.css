@@ -740,34 +740,145 @@ button.fl-stat.active {
   color: var(--muted);
 }
 
-.fl-palette-row {
+.fl-palette-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--faint);
+  border: 1px solid var(--line);
+}
+
+.fl-palette-panel.is-compact {
+  padding: 10px 12px;
+}
+
+.fl-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fl-palette-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.fl-palette-tabs button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.fl-palette-tabs button:hover {
+  background: var(--hover, rgba(15, 23, 42, 0.06));
+  color: var(--text);
+}
+
+.fl-palette-tabs button.active {
+  background: var(--accent, #2563eb);
+  color: #fff;
+}
+
+.fl-palette-swatches {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
+.fl-palette-swatches.with-labels {
+  gap: 6px;
+}
+
 .fl-palette-dot {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 2px solid var(--panel-solid);
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.28);
+  border: 2px solid var(--panel-solid, #fff);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
   cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fl-palette-dot:hover {
+  transform: scale(1.14);
 }
 
 .fl-palette-dot.selected {
-  box-shadow: 0 0 0 3px var(--accent);
-  transform: scale(1.1);
+  box-shadow: 0 0 0 2.5px var(--accent, #2563eb);
+  transform: scale(1.12);
+}
+
+.fl-swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid, #fff);
+  font-size: 12px;
+  color: var(--text);
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.fl-swatch-chip:hover {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 45%, var(--line));
+  transform: translateY(-1px);
+}
+
+.fl-swatch-chip.selected {
+  border-color: var(--accent, #2563eb);
+  background: var(--accent-soft, rgba(37, 99, 235, 0.1));
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.fl-swatch-chip-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  flex-shrink: 0;
 }
 
 .fl-color-picker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid, #fff);
+  font-size: 12px;
   color: var(--muted);
-  margin-left: 6px;
+  cursor: pointer;
+}
+
+.fl-color-picker input[type='color'] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fl-color-hex-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--text);
 }
 
 .fl-form-grid {

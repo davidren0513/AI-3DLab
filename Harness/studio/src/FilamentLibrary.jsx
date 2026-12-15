@@ -25,22 +25,184 @@ import { requestJson } from './request-json';
 import CustomFilamentModal from './CustomFilamentModal';
 import './filament-library.css';
 
-const PRESET_COLORS = [
-  { name: '纯白', hex: '#F4F4F5' },
-  { name: '炭黑', hex: '#1F2329' },
-  { name: '深空灰', hex: '#64748B' },
-  { name: '烈焰红', hex: '#F72323' },
-  { name: '活力橙', hex: '#F97316' },
-  { name: '柠檬黄', hex: '#EAB308' },
-  { name: '暖金', hex: '#D4A838' },
-  { name: '草绿', hex: '#22C55E' },
-  { name: '薄荷青', hex: '#14B8A6' },
-  { name: '天空蓝', hex: '#38BDF8' },
-  { name: '钴蓝', hex: '#2850E0' },
-  { name: '薰衣草紫', hex: '#8B5CF6' },
-  { name: '珊瑚粉', hex: '#FB7185' },
-  { name: '象牙白', hex: '#EAE3D2' },
+const COLOR_CATEGORIES = [
+  {
+    id: 'neutral',
+    label: '黑白灰',
+    colors: [
+      { name: '玉石白', hex: '#FFFFFF' },
+      { name: '象牙白', hex: '#EAE3D2' },
+      { name: '暖米白', hex: '#F5EBD6' },
+      { name: '浅银灰', hex: '#D1D5DB' },
+      { name: '金属银', hex: '#9CA3AF', bg: 'linear-gradient(135deg, #E5E7EB 0%, #9CA3AF 55%, #6B7280 100%)' },
+      { name: '深空灰', hex: '#64748B' },
+      { name: '炭黑', hex: '#1F2329' },
+      { name: '哑光黑', hex: '#111317' },
+    ],
+  },
+  {
+    id: 'warm',
+    label: '红橙粉',
+    colors: [
+      { name: '烈焰红', hex: '#F72323' },
+      { name: '中国红', hex: '#D92626' },
+      { name: '绯红', hex: '#B91C1C' },
+      { name: '酒红', hex: '#7F1D1D' },
+      { name: '砖红', hex: '#B85042' },
+      { name: '活力橙', hex: '#F97316' },
+      { name: '南瓜橙', hex: '#EA580C' },
+      { name: '蜜桃粉', hex: '#FDA4AF' },
+      { name: '珊瑚粉', hex: '#FB7185' },
+      { name: '樱花粉', hex: '#F472B6' },
+      { name: '玫红', hex: '#DB2777' },
+    ],
+  },
+  {
+    id: 'earth',
+    label: '黄棕金',
+    colors: [
+      { name: '奶油黄', hex: '#FDE68A' },
+      { name: '柠檬黄', hex: '#FACC15' },
+      { name: '向日葵黄', hex: '#EAB308' },
+      { name: '丝绸金', hex: '#D4A838', bg: 'linear-gradient(135deg, #FDE68A 0%, #D4A838 55%, #926B1B 100%)' },
+      { name: '香槟金', hex: '#D8C18D', bg: 'linear-gradient(135deg, #F5ECD7 0%, #D8C18D 60%, #A98E55 100%)' },
+      { name: '古铜金', hex: '#B47B38', bg: 'linear-gradient(135deg, #E2B072 0%, #B47B38 58%, #74491A 100%)' },
+      { name: '玫瑰金', hex: '#D49A9A', bg: 'linear-gradient(135deg, #F3D1D1 0%, #D49A9A 58%, #9C6262 100%)' },
+      { name: '浅杏肤色', hex: '#EBC8A4' },
+      { name: '奶茶棕', hex: '#B58963' },
+      { name: '木纹棕', hex: '#9C6B3F' },
+      { name: '巧克力棕', hex: '#5C3A21' },
+    ],
+  },
+  {
+    id: 'green',
+    label: '绿青',
+    colors: [
+      { name: '嫩芽绿', hex: '#84CC16' },
+      { name: '草绿', hex: '#22C55E' },
+      { name: '拓竹绿', hex: '#00AE42' },
+      { name: '抹茶绿', hex: '#6B9E78' },
+      { name: '军绿', hex: '#4D6344' },
+      { name: '森林绿', hex: '#166534' },
+      { name: '薄荷青', hex: '#2DD4BF' },
+      { name: '蒂芙尼青', hex: '#14B8A6' },
+      { name: '湖水青', hex: '#0891B2' },
+    ],
+  },
+  {
+    id: 'cool',
+    label: '蓝紫',
+    colors: [
+      { name: '冰川蓝', hex: '#7DD3FC' },
+      { name: '天空蓝', hex: '#38BDF8' },
+      { name: '海洋蓝', hex: '#0284C7' },
+      { name: '钴蓝', hex: '#2850E0' },
+      { name: '宝石蓝', hex: '#1D4ED8' },
+      { name: '午夜蓝', hex: '#1E2952' },
+      { name: '丁香紫', hex: '#C4B5FD' },
+      { name: '薰衣草紫', hex: '#8B5CF6' },
+      { name: '葡萄紫', hex: '#7C3AED' },
+      { name: '丝绸紫罗兰', hex: '#9333EA', bg: 'linear-gradient(135deg, #D8B4FE 0%, #9333EA 55%, #581C87 100%)' },
+    ],
+  },
+  {
+    id: 'special',
+    label: '特效',
+    colors: [
+      { name: '透明本色', hex: '#E8EEF2', bg: 'repeating-conic-gradient(#e2e8f0 0% 25%, #ffffff 0% 50%) 50% / 10px 10px' },
+      { name: '透明冰蓝', hex: '#60A5FA', bg: 'radial-gradient(circle at 35% 35%, #EFF6FF, #60A5FA 65%, #2563EB)' },
+      { name: '透明翠绿', hex: '#34D399', bg: 'radial-gradient(circle at 35% 35%, #ECFDF5, #34D399 65%, #059669)' },
+      { name: '夜光绿', hex: '#A3E635', bg: 'radial-gradient(circle at 35% 35%, #ECFCCB, #A3E635 60%, #65A30D)' },
+      { name: '大理石白', hex: '#D6D3CD', bg: 'radial-gradient(circle at 28% 30%, #F5F5F4, #D6D3CD 60%, #A8A29E)' },
+      { name: '星空闪黑', hex: '#2A303C', bg: 'radial-gradient(circle at 30% 30%, #64748B, #2A303C 55%, #0F172A)' },
+      { name: '丝绸红金双色', hex: '#D94626', bg: 'linear-gradient(135deg, #EF4444 0%, #EF4444 48%, #F59E0B 52%, #FDE047 100%)' },
+      { name: '丝绸蓝紫双色', hex: '#5B4CE6', bg: 'linear-gradient(135deg, #38BDF8 0%, #3B82F6 48%, #9333EA 52%, #C084FC 100%)' },
+      { name: '丝绸青绿双色', hex: '#10B981', bg: 'linear-gradient(135deg, #22C55E 0%, #10B981 48%, #0EA5E9 52%, #38BDF8 100%)' },
+      { name: '丝绸彩虹', hex: '#EC4899', bg: 'conic-gradient(#EF4444, #F59E0B, #22C55E, #3B82F6, #A855F7, #EC4899, #EF4444)' },
+    ],
+  },
 ];
+
+const PRESET_COLORS = COLOR_CATEGORIES.flatMap((cat) => cat.colors);
+
+function FilamentColorPalette({ colorHex, colorName, usedColors = [], onPick, compact = false }) {
+  const [tab, setTab] = useState('all');
+  const normHex = (colorHex || '#94A3B8').toUpperCase();
+
+  const items = useMemo(() => {
+    if (tab === 'used') return usedColors;
+    if (tab === 'all') return PRESET_COLORS;
+    return COLOR_CATEGORIES.find((c) => c.id === tab)?.colors || PRESET_COLORS;
+  }, [tab, usedColors]);
+
+  const showLabels = tab !== 'all';
+
+  return (
+    <div className={`fl-palette-panel ${compact ? 'is-compact' : ''}`}>
+      <div className="fl-palette-head">
+        <div className="fl-palette-tabs" role="tablist" aria-label="色系分类">
+          <button type="button" className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>
+            全部 ({PRESET_COLORS.length})
+          </button>
+          {usedColors.length > 0 && (
+            <button type="button" className={tab === 'used' ? 'active' : ''} onClick={() => setTab('used')}>
+              已用 ({usedColors.length})
+            </button>
+          )}
+          {COLOR_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={tab === cat.id ? 'active' : ''}
+              onClick={() => setTab(cat.id)}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="fl-color-picker" title="点击自由取色">
+          <input
+            type="color"
+            value={/^#[0-9A-F]{6}$/.test(normHex) ? normHex : '#94A3B8'}
+            onChange={(e) => onPick(e.target.value.toUpperCase(), null)}
+          />
+          <span>取色器</span>
+          <code className="fl-color-hex-code">{normHex}</code>
+        </label>
+      </div>
+
+      <div className={`fl-palette-swatches ${showLabels ? 'with-labels' : ''}`}>
+        {items.map((c, idx) => {
+          const hex = (c.hex || '#94A3B8').toUpperCase();
+          const selected = normHex === hex && (!colorName || colorName === c.name || tab === 'all');
+          return showLabels ? (
+            <button
+              key={`${c.name}-${hex}-${idx}`}
+              type="button"
+              className={`fl-swatch-chip ${selected ? 'selected' : ''}`}
+              title={`${c.name} (${hex})`}
+              onClick={() => onPick(hex, c.name)}
+            >
+              <span className="fl-swatch-chip-dot" style={{ background: c.bg || hex }} />
+              <span>{c.name}</span>
+            </button>
+          ) : (
+            <button
+              key={`${c.name}-${hex}-${idx}`}
+              type="button"
+              className={`fl-palette-dot ${selected ? 'selected' : ''}`}
+              style={{ background: c.bg || hex }}
+              title={`${c.name} (${hex})`}
+              aria-label={c.name}
+              onClick={() => onPick(hex, c.name)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const MATERIAL_OPTIONS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA', 'PC', 'PVA', 'PET', 'HIPS', 'Support'];
 
@@ -881,6 +1043,21 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
   const spools = lib?.spools || [];
   const boxes = lib?.boxes || [];
 
+  const usedColorOptions = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const sp of spools) {
+      const hex = String(sp.color_hex || '').trim().toUpperCase();
+      if (!/^#[0-9A-F]{6}$/.test(hex)) continue;
+      const name = String(sp.color_name || hex).trim();
+      const key = `${hex}|${name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name, hex });
+    }
+    return out;
+  }, [spools]);
+
   const materialOptions = useMemo(() => {
     const seen = new Set();
     const out = [];
@@ -1717,26 +1894,18 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                 </div>
               </div>
 
-              <div className="fl-palette-row">
-                {PRESET_COLORS.map((c) => (
-                  <button
-                    key={c.hex}
-                    type="button"
-                    className={`fl-palette-dot ${newForm.color_hex.toUpperCase() === c.hex ? 'selected' : ''}`}
-                    style={{ background: c.hex }}
-                    title={c.name}
-                    onClick={() => setNewForm((f) => ({ ...f, color_hex: c.hex, color_name: c.name }))}
-                  />
-                ))}
-                <label className="fl-color-picker">
-                  <span>自定义取色</span>
-                  <input
-                    type="color"
-                    value={newForm.color_hex}
-                    onChange={(e) => setNewForm((f) => ({ ...f, color_hex: e.target.value.toUpperCase() }))}
-                  />
-                </label>
-              </div>
+              <FilamentColorPalette
+                colorHex={newForm.color_hex}
+                colorName={newForm.color_name}
+                usedColors={usedColorOptions}
+                onPick={(hex, name) =>
+                  setNewForm((f) => ({
+                    ...f,
+                    color_hex: hex,
+                    ...(name ? { color_name: name } : {}),
+                  }))
+                }
+              />
 
               <div className="fl-form-grid">
                 <div className="field">
@@ -1916,6 +2085,19 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               </button>
             </div>
             <form className="fl-modal-form" onSubmit={handleSaveEdit}>
+              <FilamentColorPalette
+                colorHex={editForm.color_hex}
+                colorName={editForm.color_name}
+                usedColors={usedColorOptions}
+                compact
+                onPick={(hex, name) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    color_hex: hex,
+                    ...(name ? { color_name: name } : {}),
+                  }))
+                }
+              />
               <div className="fl-form-grid">
                 <label className="field">
                   名称
