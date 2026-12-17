@@ -18,6 +18,14 @@ import {
   ScrollText,
   ArrowRight,
   Camera,
+  Timer,
+  Thermometer,
+  PauseCircle,
+  HardDrive,
+  Globe,
+  ArrowUp,
+  ArrowDown,
+  Filter,
 } from 'lucide-react';
 import { requestJson } from './request-json';
 import './automations.css';
@@ -27,6 +35,10 @@ const TRIGGER_OPTIONS = [
   { value: 'print_finished', label: '打印完成（事件）', group: 'event' },
   { value: 'print_paused', label: '打印暂停（事件）', group: 'event' },
   { value: 'print_failed', label: '打印异常 / HMS 告警（事件）', group: 'event' },
+  { value: 'progress_reached', label: '打印进度达到指定 %（节点）', group: 'event' },
+  { value: 'layer_reached', label: '打印到达指定层数（节点）', group: 'event' },
+  { value: 'bed_cooled', label: '完工后热床冷却至目标温度（节点）', group: 'event' },
+  { value: 'nozzle_temp_high', label: '喷嘴温度超过阈值（阈值）', group: 'threshold' },
   { value: 'printing_interval', label: '打印中定时循环（周期）', group: 'schedule' },
   { value: 'daily_schedule', label: '每日定时执行（定时）', group: 'schedule' },
   { value: 'filament_low', label: '单卷耗材不足（阈值）', group: 'threshold' },
@@ -35,13 +47,106 @@ const TRIGGER_OPTIONS = [
   { value: 'sdcard_usage_high', label: 'SD 卡空间占用过高（阈值）', group: 'threshold' },
 ];
 
+const DELAY_PRESETS = [
+  [5, '5 秒'],
+  [30, '30 秒'],
+  [60, '1 分钟'],
+  [180, '3 分钟'],
+  [300, '5 分钟'],
+  [600, '10 分钟'],
+  [1800, '30 分钟'],
+];
+
+const SD_CLEANUP_LABELS = {
+  ipcam_7d: '7 天前监控录像',
+  timelapse_30d: '30 天前延时摄影',
+  models_30d: '30 天前切片缓存',
+};
+
 const QUICK_TEMPLATES = [
+  {
+    chip: '⏱️ 首层 3 分钟后拍照检查',
+    name: '打印开始 3 分钟后开灯拍照检查首层',
+    description: '打印启动后延迟 180 秒等首层铺完，自动开灯、延迟 3 秒对焦并抓拍微信推送。',
+    cooldown_seconds: 300,
+    trigger: { type: 'print_started' },
+    conditions: {},
+    actions: [
+      { type: 'delay', seconds: 180 },
+      { type: 'chamber_light', on: true },
+      { type: 'delay', seconds: 3 },
+      {
+        type: 'wechat_notify',
+        attach_camera: true,
+        message: '🔍 首层巡检：{task}\n当前进度 {progress}%（{layer}）｜喷嘴 {nozzle}°C｜热床 {bed}°C',
+      },
+    ],
+  },
+  {
+    chip: '✅ 完工发图 → 延迟 5 分钟关灯',
+    name: '打印完成发图，延迟 5 分钟关灯关风扇',
+    description: '成品完工先拍照推送，延迟 300 秒留出散热观察时间后自动关闭机箱灯和排风扇。',
+    cooldown_seconds: 60,
+    trigger: { type: 'print_finished' },
+    conditions: {},
+    actions: [
+      {
+        type: 'wechat_notify',
+        attach_camera: true,
+        message: '✅ 成品已完工：{task}\n层数 {layer}｜5 分钟后将自动关灯关排风（{time}）',
+      },
+      { type: 'delay', seconds: 300 },
+      { type: 'chamber_light', on: false },
+      { type: 'fan_speed', fan: 'chamber', percent: 0 },
+    ],
+  },
+  {
+    chip: '❄️ 完工热床冷却提醒取件',
+    name: '完工后热床降至 35°C 提醒取件',
+    description: '打印完成后自动监控热床温度，冷却至 35°C 以下立即通知取件并关灯。',
+    cooldown_seconds: 120,
+    trigger: { type: 'bed_cooled', max_bed_temp: 35 },
+    conditions: {},
+    actions: [
+      {
+        type: 'wechat_notify',
+        attach_camera: false,
+        message: '❄️ 可以轻松取件了！\n{reason}\n当前热床 {bed}°C（{time}）',
+      },
+      { type: 'chamber_light', on: false },
+    ],
+  },
+  {
+    chip: '🔇 夜间到第 3 层切静音',
+    name: '夜间打印至第 3 层自动切静音档',
+    description: '仅在 22:00 - 07:00 生效：首层稳固后自动切换到 50% 静音模式降噪。',
+    cooldown_seconds: 300,
+    trigger: { type: 'layer_reached', target_layer: 3 },
+    conditions: { time_window: { start: '22:00', end: '07:00' } },
+    actions: [{ type: 'print_speed', level: 1 }],
+  },
+  {
+    chip: '🎯 进度 50% 半程拍照',
+    name: '打印到达 50% 半程拍照播报',
+    description: '每个任务进度到达 50% 时自动推送实时进度与照片，确认中途无炒面。',
+    cooldown_seconds: 300,
+    trigger: { type: 'progress_reached', target_percent: 50 },
+    conditions: {},
+    actions: [
+      {
+        type: 'wechat_notify',
+        attach_camera: true,
+        message: '🎯 打印已过半：{task}\n进度 {progress}%（{layer}）｜预计剩余 {remaining_min} 分钟',
+      },
+    ],
+  },
   {
     chip: '🌙 每天 23:00 自动关灯',
     name: '每天 23:00 自动关闭机箱灯',
     description: '夜间打印机空闲时自动关灯。',
     cooldown_seconds: 3600,
     trigger: { type: 'daily_schedule', time: '23:00', only_when_idle: true, tz_offset_hours: 8 },
+    conditions: {},
     actions: [{ type: 'chamber_light', on: false }],
   },
   {
@@ -50,6 +155,7 @@ const QUICK_TEMPLATES = [
     description: '仅在打印进行中推送摄像头实拍图与进度。',
     cooldown_seconds: 60,
     trigger: { type: 'printing_interval', interval_seconds: 900 },
+    conditions: {},
     actions: [
       {
         type: 'wechat_notify',
@@ -59,18 +165,19 @@ const QUICK_TEMPLATES = [
     ],
   },
   {
-    chip: '✅ 完工提醒 + 自动关灯',
-    name: '打印完成微信发图并关灯',
-    description: '成品完成后先拍照推送微信，再关闭机箱照明灯。',
-    cooldown_seconds: 60,
-    trigger: { type: 'print_finished' },
+    chip: '🧹 SD 卡超容自动清理',
+    name: 'SD 卡超 20 GB 自动清理 7 天前监控',
+    description: 'SD 卡占用过高时自动清理 7 天前监控录像并推送释放结果。',
+    cooldown_seconds: 43200,
+    trigger: { type: 'sdcard_usage_high', max_gb: 20 },
+    conditions: {},
     actions: [
+      { type: 'sd_cleanup', mode: 'ipcam_7d' },
       {
         type: 'wechat_notify',
-        attach_camera: true,
-        message: '✅ 成品已完工：{task}\n层数 {layer}｜即将自动关闭机箱灯（{time}）',
+        attach_camera: false,
+        message: '🧹 SD 卡空间自动维护完成\n{reason}',
       },
-      { type: 'chamber_light', on: false },
     ],
   },
   {
@@ -79,6 +186,7 @@ const QUICK_TEMPLATES = [
     description: '检测到打印失败或新增 HMS 告警时，立即抓拍画面推送微信。',
     cooldown_seconds: 300,
     trigger: { type: 'print_failed' },
+    conditions: {},
     actions: [
       {
         type: 'wechat_notify',
@@ -88,25 +196,12 @@ const QUICK_TEMPLATES = [
     ],
   },
   {
-    chip: '📦 PLA 库存不足提醒',
-    name: 'PLA 可用库存不足提醒',
-    description: '当 PLA 可用料卷（在用 + 未拆封）少于 2 卷时提醒补货。',
-    cooldown_seconds: 86400,
-    trigger: { type: 'stock_low', material: 'PLA', min_spools: 2 },
-    actions: [
-      {
-        type: 'wechat_notify',
-        attach_camera: false,
-        message: '📦 耗材库存预警\n{reason}\n请及时采购补充。',
-      },
-    ],
-  },
-  {
     chip: '💧 AMS 湿度过高提醒',
     name: 'AMS 内部湿度超 40% 提醒',
     description: 'AMS 湿度偏高时提醒更换干燥剂或烘料。',
     cooldown_seconds: 43200,
     trigger: { type: 'ams_humidity_high', max_humidity_percent: 40 },
+    conditions: {},
     actions: [
       {
         type: 'wechat_notify',
@@ -149,6 +244,25 @@ function fmtTime(t) {
   return Number.isNaN(+d) ? '未知' : d.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function fmtDelay(seconds) {
+  const s = Math.max(1, Number(seconds || 1));
+  if (s >= 3600 && s % 3600 === 0) return `${s / 3600} 小时`;
+  if (s >= 60 && s % 60 === 0) return `${s / 60} 分钟`;
+  if (s >= 60) return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  return `${s} 秒`;
+}
+
+function conditionsSummary(cond) {
+  if (!cond || typeof cond !== 'object') return '';
+  const parts = [];
+  if (cond.time_window?.start && cond.time_window?.end) {
+    parts.push(`仅 ${cond.time_window.start}–${cond.time_window.end}`);
+  }
+  if (cond.printer_state === 'printing') parts.push('仅打印中');
+  if (cond.printer_state === 'idle') parts.push('仅空闲时');
+  return parts.join(' · ');
+}
+
 function triggerSummary(trig) {
   if (!trig) return '未配置触发器';
   switch (trig.type) {
@@ -160,6 +274,14 @@ function triggerSummary(trig) {
       return '当 P1S 进入暂停状态时';
     case 'print_failed':
       return '当 P1S 打印失败或出现新 HMS 告警时';
+    case 'progress_reached':
+      return `当打印进度达到 ${trig.target_percent ?? 50}% 时（每任务一次）`;
+    case 'layer_reached':
+      return `当打印到达第 ${trig.target_layer ?? 3} 层时（每任务一次）`;
+    case 'bed_cooled':
+      return `当完工后热床冷却至 ≤ ${trig.max_bed_temp ?? 35}°C 时`;
+    case 'nozzle_temp_high':
+      return `当喷嘴温度达到 ≥ ${trig.min_nozzle_temp ?? 260}°C 时`;
     case 'printing_interval': {
       const sec = Number(trig.interval_seconds || 1800);
       return sec >= 60 ? `打印进行中 · 每隔 ${Math.round(sec / 60)} 分钟` : `打印进行中 · 每隔 ${sec} 秒`;
@@ -186,16 +308,28 @@ function triggerGroup(ttype) {
 
 function actionLabel(act) {
   switch (act.type) {
+    case 'delay':
+      return `延迟 ${fmtDelay(act.seconds)}`;
     case 'wechat_notify':
       return act.attach_camera ? '微信带图推送' : '微信文本提醒';
+    case 'webhook':
+      return 'Webhook 推送';
     case 'chamber_light':
       return act.on ? '开启机箱灯' : '关闭机箱灯';
     case 'print_speed':
       return `速度 → ${SPEED_NAMES[act.level] || act.level}`;
     case 'fan_speed':
       return `${FAN_NAMES[act.fan] || act.fan} → ${act.percent}%`;
+    case 'set_bed_temp':
+      return `热床 → ${act.temp ?? 0}°C`;
+    case 'set_nozzle_temp':
+      return `喷嘴 → ${act.temp ?? 0}°C`;
+    case 'pause_print':
+      return '暂停打印';
     case 'sync_ams':
       return '同步 AMS 耗材';
+    case 'sd_cleanup':
+      return `清理 ${SD_CLEANUP_LABELS[act.mode] || act.mode}`;
     default:
       return act.type;
   }
@@ -203,6 +337,14 @@ function actionLabel(act) {
 
 function defaultTrigger(type) {
   switch (type) {
+    case 'progress_reached':
+      return { type, target_percent: 50 };
+    case 'layer_reached':
+      return { type, target_layer: 3 };
+    case 'bed_cooled':
+      return { type, max_bed_temp: 35 };
+    case 'nozzle_temp_high':
+      return { type, min_nozzle_temp: 260 };
     case 'printing_interval':
       return { type, interval_seconds: 1800 };
     case 'daily_schedule':
@@ -222,14 +364,30 @@ function defaultTrigger(type) {
 
 function defaultAction(type) {
   switch (type) {
+    case 'delay':
+      return { type, seconds: 60 };
+    case 'webhook':
+      return {
+        type,
+        url: '',
+        message: '📢 AI-3DLab 自动化提醒：{reason}\n任务：{task}｜进度 {progress}%（{time}）',
+      };
     case 'chamber_light':
       return { type, on: false };
     case 'print_speed':
       return { type, level: 1 };
     case 'fan_speed':
       return { type, fan: 'chamber', percent: 0 };
+    case 'set_bed_temp':
+      return { type, temp: 0 };
+    case 'set_nozzle_temp':
+      return { type, temp: 0 };
+    case 'pause_print':
+      return { type };
     case 'sync_ams':
       return { type };
+    case 'sd_cleanup':
+      return { type, mode: 'ipcam_7d' };
     default:
       return {
         type: 'wechat_notify',
@@ -257,6 +415,7 @@ export default function Automations({ onNavigate }) {
     enabled: true,
     cooldown_seconds: 300,
     trigger: defaultTrigger('print_finished'),
+    conditions: {},
     actions: [defaultAction('wechat_notify')],
   });
 
@@ -302,6 +461,7 @@ export default function Automations({ onNavigate }) {
         enabled: true,
         cooldown_seconds: template.cooldown_seconds ?? 300,
         trigger: { ...template.trigger },
+        conditions: template.conditions ? JSON.parse(JSON.stringify(template.conditions)) : {},
         actions: template.actions.map((a) => ({ ...a })),
       });
     } else {
@@ -311,6 +471,7 @@ export default function Automations({ onNavigate }) {
         enabled: true,
         cooldown_seconds: 300,
         trigger: defaultTrigger('daily_schedule'),
+        conditions: {},
         actions: [defaultAction('chamber_light')],
       });
     }
@@ -325,6 +486,7 @@ export default function Automations({ onNavigate }) {
       enabled: Boolean(rule.enabled),
       cooldown_seconds: rule.cooldown_seconds ?? 300,
       trigger: { ...(rule.trigger || defaultTrigger('print_finished')) },
+      conditions: rule.conditions ? JSON.parse(JSON.stringify(rule.conditions)) : {},
       actions: (rule.actions || [defaultAction('wechat_notify')]).map((a) => ({ ...a })),
     });
     setModalOpen(true);
@@ -418,6 +580,32 @@ export default function Automations({ onNavigate }) {
     }
   }
 
+  async function handleCancelDelayed(jobId) {
+    if (busy) return;
+    setBusy(`cancel:${jobId}`);
+    setError('');
+    try {
+      const res = await writeAuto(`/api/automations/delayed/${encodeURIComponent(jobId)}/cancel`, 'POST', {});
+      setData(res.overview);
+      setNotice('已发送取消信号给进行中的延迟自动化任务。');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  function moveAction(idx, delta) {
+    setForm((prev) => {
+      const target = idx + delta;
+      if (target < 0 || target >= prev.actions.length) return prev;
+      const next = [...prev.actions];
+      const [item] = next.splice(idx, 1);
+      next.splice(target, 0, item);
+      return { ...prev, actions: next };
+    });
+  }
+
   function updateAction(idx, patch) {
     setForm((prev) => ({
       ...prev,
@@ -441,6 +629,7 @@ export default function Automations({ onNavigate }) {
 
   const rules = data?.rules || [];
   const logs = data?.logs || [];
+  const pendingDelayed = data?.runtime?.pending_delayed || [];
   const summary = data?.summary || { total: 0, enabled: 0, runs_24h: 0 };
   const sdBytes = data?.runtime?.last_sd_total_bytes;
 
@@ -451,7 +640,7 @@ export default function Automations({ onNavigate }) {
           <span className="eyebrow">SMART AUTOMATION ENGINE</span>
           <h1>自动化中心</h1>
           <p>
-            基于 P1S 实时状态、定时器与耗材/SD 卡阈值自动联动设备与微信图文推送；支持手动编排，也可以在「配置与队伍」直接一句话让 AI 帮你创建。
+            基于 P1S 实时状态、进度/层数/冷却节点、时间段条件与延迟编排自动联动设备及微信/Webhook 推送；也可以在「AI 助理顾问」直接一句话让 AI 帮你创建。
           </p>
         </div>
         <div className="auto-head-actions">
@@ -509,6 +698,33 @@ export default function Automations({ onNavigate }) {
             <X size={15} />
           </button>
         </div>
+      )}
+
+      {pendingDelayed.length > 0 && (
+        <section className="auto-pending-panel" role="status">
+          <div className="auto-pending-title">
+            <Timer size={16} />
+            <strong>正在等待延迟执行的任务（{pendingDelayed.length}）</strong>
+          </div>
+          <div className="auto-pending-list">
+            {pendingDelayed.map((job) => (
+              <div key={job.job_id} className="auto-pending-row">
+                <div>
+                  <strong>{job.rule_name}</strong>
+                  <span>{job.current_step} · 总延迟 {fmtDelay(job.total_delay_seconds)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="auto-mini-btn ghost-danger"
+                  disabled={busy === `cancel:${job.job_id}`}
+                  onClick={() => handleCancelDelayed(job.job_id)}
+                >
+                  取消等待
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Quick Preset Bar */}
@@ -588,18 +804,34 @@ export default function Automations({ onNavigate }) {
                     <Clock size={14} />
                     <span>{triggerSummary(rule.trigger)}</span>
                   </div>
+                  {conditionsSummary(rule.conditions) && (
+                    <div className="auto-guard-pill">
+                      <Filter size={12} />
+                      <span>前置条件：{conditionsSummary(rule.conditions)}</span>
+                    </div>
+                  )}
 
                   <div className="auto-actions-chips">
                     {(rule.actions || []).map((act, idx) => (
-                      <span key={idx} className="auto-action-chip">
-                        {act.type === 'wechat_notify' ? (
+                      <span key={idx} className={`auto-action-chip ${act.type === 'delay' ? 'is-delay' : ''}`}>
+                        {act.type === 'delay' ? (
+                          <Timer size={13} />
+                        ) : act.type === 'wechat_notify' ? (
                           act.attach_camera ? <Camera size={13} /> : <Bell size={13} />
+                        ) : act.type === 'webhook' ? (
+                          <Globe size={13} />
                         ) : act.type === 'chamber_light' ? (
                           <Lightbulb size={13} />
                         ) : act.type === 'print_speed' ? (
                           <Gauge size={13} />
                         ) : act.type === 'fan_speed' ? (
                           <Wind size={13} />
+                        ) : act.type === 'set_bed_temp' || act.type === 'set_nozzle_temp' ? (
+                          <Thermometer size={13} />
+                        ) : act.type === 'pause_print' ? (
+                          <PauseCircle size={13} />
+                        ) : act.type === 'sd_cleanup' ? (
+                          <HardDrive size={13} />
                         ) : (
                           <RefreshCw size={13} />
                         )}
@@ -882,6 +1114,66 @@ export default function Automations({ onNavigate }) {
                   </label>
                 )}
 
+                {form.trigger.type === 'progress_reached' && (
+                  <label className="field">
+                    打印进度达到（%），每轮打印触发一次
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={form.trigger.target_percent ?? 50}
+                      onChange={(e) =>
+                        setForm({ ...form, trigger: { ...form.trigger, target_percent: Number(e.target.value) } })
+                      }
+                    />
+                  </label>
+                )}
+
+                {form.trigger.type === 'layer_reached' && (
+                  <label className="field">
+                    打印到达指定层数（例如第 3 层首层完成），每轮打印触发一次
+                    <input
+                      type="number"
+                      min={1}
+                      max={50000}
+                      value={form.trigger.target_layer ?? 3}
+                      onChange={(e) =>
+                        setForm({ ...form, trigger: { ...form.trigger, target_layer: Number(e.target.value) } })
+                      }
+                    />
+                  </label>
+                )}
+
+                {form.trigger.type === 'bed_cooled' && (
+                  <label className="field">
+                    完工后热床冷却至低于等于（°C）时触发
+                    <input
+                      type="number"
+                      min={15}
+                      max={70}
+                      value={form.trigger.max_bed_temp ?? 35}
+                      onChange={(e) =>
+                        setForm({ ...form, trigger: { ...form.trigger, max_bed_temp: Number(e.target.value) } })
+                      }
+                    />
+                  </label>
+                )}
+
+                {form.trigger.type === 'nozzle_temp_high' && (
+                  <label className="field">
+                    喷嘴温度达到或超过（°C）时触发
+                    <input
+                      type="number"
+                      min={50}
+                      max={310}
+                      value={form.trigger.min_nozzle_temp ?? 260}
+                      onChange={(e) =>
+                        setForm({ ...form, trigger: { ...form.trigger, min_nozzle_temp: Number(e.target.value) } })
+                      }
+                    />
+                  </label>
+                )}
+
                 {form.trigger.type === 'sdcard_usage_high' && (
                   <label className="field">
                     SD 卡缓存与延时视频占用达到（GB）即提醒
@@ -899,40 +1191,159 @@ export default function Automations({ onNavigate }) {
                 )}
               </div>
 
+              {/* Optional Conditions */}
+              <div className="auto-section-box">
+                <h3>2. 附加生效条件（可选，不设则全天候生效）</h3>
+                <div className="auto-form-row3">
+                  <label className="field">
+                    设备状态限定
+                    <select
+                      value={form.conditions?.printer_state || 'any'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const next = { ...(form.conditions || {}) };
+                        if (val === 'any') delete next.printer_state;
+                        else next.printer_state = val;
+                        setForm({ ...form, conditions: next });
+                      }}
+                    >
+                      <option value="any">不限设备状态</option>
+                      <option value="printing">仅在打印进行中生效</option>
+                      <option value="idle">仅在打印机空闲时生效</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    生效起始时间（支持跨午夜）
+                    <input
+                      type="time"
+                      value={form.conditions?.time_window?.start || ''}
+                      onChange={(e) => {
+                        const start = e.target.value;
+                        const end = form.conditions?.time_window?.end || '';
+                        const next = { ...(form.conditions || {}) };
+                        if (!start && !end) delete next.time_window;
+                        else next.time_window = { start: start || '00:00', end: end || '23:59' };
+                        setForm({ ...form, conditions: next });
+                      }}
+                    />
+                  </label>
+                  <label className="field">
+                    生效结束时间
+                    <input
+                      type="time"
+                      value={form.conditions?.time_window?.end || ''}
+                      onChange={(e) => {
+                        const end = e.target.value;
+                        const start = form.conditions?.time_window?.start || '';
+                        const next = { ...(form.conditions || {}) };
+                        if (!start && !end) delete next.time_window;
+                        else next.time_window = { start: start || '00:00', end: end || '23:59' };
+                        setForm({ ...form, conditions: next });
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
               {/* Actions Builder */}
               <div className="auto-section-box">
                 <div className="auto-section-head">
-                  <h3>2. 按顺序执行以下动作</h3>
-                  <button
-                    type="button"
-                    className="auto-mini-btn"
-                    disabled={form.actions.length >= 8}
-                    onClick={() => setForm({ ...form, actions: [...form.actions, defaultAction('chamber_light')] })}
-                  >
-                    <Plus size={13} /> 添加动作
-                  </button>
+                  <h3>3. 按顺序执行以下动作（支持插入多段延迟）</h3>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="auto-mini-btn"
+                      disabled={form.actions.length >= 12}
+                      onClick={() => setForm({ ...form, actions: [...form.actions, defaultAction('delay')] })}
+                    >
+                      <Timer size={13} /> 插入延迟
+                    </button>
+                    <button
+                      type="button"
+                      className="auto-mini-btn"
+                      disabled={form.actions.length >= 12}
+                      onClick={() => setForm({ ...form, actions: [...form.actions, defaultAction('chamber_light')] })}
+                    >
+                      <Plus size={13} /> 添加动作
+                    </button>
+                  </div>
                 </div>
 
                 {form.actions.map((act, idx) => (
-                  <div className="auto-action-editor" key={idx}>
+                  <div className={`auto-action-editor ${act.type === 'delay' ? 'is-delay' : ''}`} key={idx}>
                     <div className="auto-action-editor-top">
+                      <span className="auto-step-num">#{idx + 1}</span>
                       <select value={act.type} onChange={(e) => changeActionType(idx, e.target.value)}>
+                        <option value="delay">⏱️ 延迟等待（秒 / 分钟）</option>
                         <option value="wechat_notify">微信推送提醒（AstrBot）</option>
+                        <option value="webhook">自定义 Webhook 推送（企微/Bark/飞书/钉钉）</option>
                         <option value="chamber_light">开关机箱照明灯</option>
                         <option value="print_speed">切换打印速度档位</option>
                         <option value="fan_speed">调节打印机风扇</option>
+                        <option value="set_bed_temp">设置热床目标温度</option>
+                        <option value="set_nozzle_temp">设置喷嘴目标温度</option>
+                        <option value="pause_print">暂停当前打印</option>
                         <option value="sync_ams">同步 AMS 耗材库</option>
+                        <option value="sd_cleanup">自动清理 SD 卡旧文件</option>
                       </select>
-                      {form.actions.length > 1 && (
+                      <div className="auto-step-ops">
                         <button
                           type="button"
-                          className="auto-mini-btn ghost-danger"
-                          onClick={() => setForm({ ...form, actions: form.actions.filter((_, i) => i !== idx) })}
+                          className="auto-mini-btn"
+                          disabled={idx === 0}
+                          title="上移步骤"
+                          onClick={() => moveAction(idx, -1)}
                         >
-                          <Trash2 size={13} />
+                          <ArrowUp size={13} />
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          className="auto-mini-btn"
+                          disabled={idx === form.actions.length - 1}
+                          title="下移步骤"
+                          onClick={() => moveAction(idx, 1)}
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+                        {form.actions.length > 1 && (
+                          <button
+                            type="button"
+                            className="auto-mini-btn ghost-danger"
+                            title="删除步骤"
+                            onClick={() => setForm({ ...form, actions: form.actions.filter((_, i) => i !== idx) })}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {act.type === 'delay' && (
+                      <div className="auto-delay-editor">
+                        <div className="auto-delay-input-row">
+                          <input
+                            type="number"
+                            min={1}
+                            max={86400}
+                            value={act.seconds ?? 60}
+                            onChange={(e) => updateAction(idx, { seconds: Math.max(1, Number(e.target.value) || 1) })}
+                          />
+                          <span className="muted">秒（约 {fmtDelay(act.seconds ?? 60)}，等待结束后自动刷新打印机状态与抓拍图）</span>
+                        </div>
+                        <div className="auto-var-row">
+                          {DELAY_PRESETS.map(([sec, lbl]) => (
+                            <button
+                              key={sec}
+                              type="button"
+                              className={`auto-var-chip ${Number(act.seconds) === sec ? 'active' : ''}`}
+                              onClick={() => updateAction(idx, { seconds: sec })}
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {act.type === 'wechat_notify' && (
                       <>
@@ -963,6 +1374,37 @@ export default function Automations({ onNavigate }) {
                           />
                           <span>推送时自动抓拍并附带 P1S 实时摄像头照片</span>
                         </label>
+                      </>
+                    )}
+
+                    {act.type === 'webhook' && (
+                      <>
+                        <input
+                          type="url"
+                          required
+                          value={act.url || ''}
+                          onChange={(e) => updateAction(idx, { url: e.target.value })}
+                          placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..."
+                        />
+                        <textarea
+                          rows={2}
+                          required
+                          value={act.message || ''}
+                          onChange={(e) => updateAction(idx, { message: e.target.value })}
+                          placeholder="输入 Webhook 通知正文（自动适配企业微信群机器人 / 钉钉 / 飞书 / 通用 JSON）"
+                        />
+                        <div className="auto-var-row">
+                          {TEMPLATE_VARS.map(([tok, lbl]) => (
+                            <button
+                              key={tok}
+                              type="button"
+                              className="auto-var-chip"
+                              onClick={() => appendVarToAction(idx, tok)}
+                            >
+                              +{lbl}
+                            </button>
+                          ))}
+                        </div>
                       </>
                     )}
 
@@ -1007,6 +1449,49 @@ export default function Automations({ onNavigate }) {
                           placeholder="0-100%"
                         />
                       </div>
+                    )}
+
+                    {act.type === 'set_bed_temp' && (
+                      <div className="auto-delay-input-row">
+                        <input
+                          type="number"
+                          min={0}
+                          max={110}
+                          value={act.temp ?? 0}
+                          onChange={(e) => updateAction(idx, { temp: Number(e.target.value) })}
+                        />
+                        <span className="muted">°C（填 0 表示关闭热床加热）</span>
+                      </div>
+                    )}
+
+                    {act.type === 'set_nozzle_temp' && (
+                      <div className="auto-delay-input-row">
+                        <input
+                          type="number"
+                          min={0}
+                          max={300}
+                          value={act.temp ?? 0}
+                          onChange={(e) => updateAction(idx, { temp: Number(e.target.value) })}
+                        />
+                        <span className="muted">°C（填 0 表示关闭喷嘴加热）</span>
+                      </div>
+                    )}
+
+                    {act.type === 'pause_print' && (
+                      <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                        向 P1S 发送暂停指令（仅暂停进行中的打印，绝不会自动启动打印）。
+                      </p>
+                    )}
+
+                    {act.type === 'sd_cleanup' && (
+                      <select
+                        value={act.mode || 'ipcam_7d'}
+                        onChange={(e) => updateAction(idx, { mode: e.target.value })}
+                      >
+                        <option value="ipcam_7d">清理 7 天前监控录像（/ipcam）</option>
+                        <option value="timelapse_30d">清理 30 天前延时摄影（/timelapse）</option>
+                        <option value="models_30d">清理 30 天前切片缓存（/cache，自动保护当前任务）</option>
+                      </select>
                     )}
 
                     {act.type === 'sync_ams' && (

@@ -1096,6 +1096,78 @@ def _entry_age_days(timestamp_iso: str | None, now_utc: dt.datetime) -> float | 
         return None
 
 
+_SD_STANDARD_CAPACITIES_GB = (32, 64, 128, 256, 512, 1024)
+
+
+def _sd_capacity_config_path() -> Path:
+    return core.ROOT / "Context/sd-card-config.json"
+
+
+def _load_configured_sd_capacity_gb() -> float | None:
+    cfg = core.read_json(_sd_capacity_config_path(), {})
+    if isinstance(cfg, dict):
+        val = cfg.get("capacity_gb")
+        if isinstance(val, (int, float)) and 4 <= float(val) <= 2048:
+            return round(float(val), 1)
+    return None
+
+
+def _attach_sd_capacity(payload: dict) -> dict:
+    """Attach total SD card capacity, free space, and per-category share of total capacity."""
+    out = dict(payload)
+    total_used = max(0, int(out.get("total_used_bytes") or 0))
+    configured = _load_configured_sd_capacity_gb()
+    if configured is not None:
+        cap_gb = configured
+        source = "configured"
+    else:
+        used_gb = total_used / (1024 ** 3)
+        cap_gb = next((float(g) for g in _SD_STANDARD_CAPACITIES_GB if g > used_gb * 1.02), float(max(32, int(used_gb) + 32)))
+        source = "auto_estimated"
+
+    cap_bytes = int(round(cap_gb * (1024 ** 3)))
+    free_bytes = max(0, cap_bytes - total_used)
+    used_pct = round(min(100.0, (total_used / cap_bytes) * 100.0), 1) if cap_bytes > 0 else 0.0
+    free_pct = round(max(0.0, 100.0 - used_pct), 1)
+
+    cats = []
+    for c in out.get("categories") or []:
+        c_copy = dict(c)
+        c_bytes = max(0, int(c_copy.get("bytes") or 0))
+        c_copy["capacity_percent"] = round((c_bytes / cap_bytes) * 100.0, 1) if cap_bytes > 0 else 0.0
+        cats.append(c_copy)
+
+    out["categories"] = cats
+    out["capacity_gb"] = int(cap_gb) if float(cap_gb).is_integer() else cap_gb
+    out["capacity_bytes"] = cap_bytes
+    out["capacity_source"] = source
+    out["free_bytes"] = free_bytes
+    out["used_percent"] = used_pct
+    out["free_percent"] = free_pct
+    return out
+
+
+def set_sd_capacity_gb(capacity_gb: float | None) -> dict:
+    """Persist user-configured microSD card total capacity (GB), or None to revert to auto estimate."""
+    path = _sd_capacity_config_path()
+    with core.lock("lan-sd-storage"):
+        if capacity_gb is None:
+            core.write_json(path, {"capacity_gb": None, "updated_at": core.now()})
+        else:
+            val = float(capacity_gb)
+            if not (4.0 <= val <= 2048.0):
+                raise core.WorkflowError("SD 卡总容量需在 4 GB 到 2048 GB 之间")
+            clean = int(val) if val.is_integer() else round(val, 1)
+            core.write_json(path, {"capacity_gb": clean, "updated_at": core.now()})
+        cache_path = core.ROOT / "Runtime/history/sd-storage-latest.json"
+        cached = core.read_json(cache_path, {})
+        if isinstance(cached.get("categories"), list):
+            updated = _attach_sd_capacity(cached)
+            core.write_json(cache_path, updated)
+            return updated
+    return sd_storage_breakdown(force=False)
+
+
 def _build_sd_breakdown_from_files(all_files: list[dict], *, ip: str = "", now_utc: dt.datetime | None = None) -> dict:
     """Pure aggregation helper for SD storage breakdown (easy to unit test)."""
     ref = now_utc or dt.datetime.now(dt.timezone.utc)
@@ -1154,7 +1226,7 @@ def _build_sd_breakdown_from_files(all_files: list[dict], *, ip: str = "", now_u
         categories.append(b)
 
     largest.sort(key=lambda x: x["size"], reverse=True)
-    return {
+    return _attach_sd_capacity({
         "state": "online",
         "lan_ip": ip,
         "updated_at": core.now(),
@@ -1163,9 +1235,9 @@ def _build_sd_breakdown_from_files(all_files: list[dict], *, ip: str = "", now_u
         "categories": categories,
         "cleanup_candidates": cleanup_stats,
         "largest_files": largest[:8],
-        "note": "P1S 局域网 FTPS 协议不返回物理 SD 卡总容量，以上为卡内各目录实际文件占用统计。",
+        "note": "P1S 局域网 FTPS 不返回物理卡标称总容量，默认按常见规格估算（可点击右侧容量标签手动指定您的实际 SD 卡容量）。",
         "print_authorized": False,
-    }
+    })
 
 
 def _scan_sd_all_files(ftps: _ImplicitFTPS) -> list[dict]:
@@ -1199,7 +1271,7 @@ def sd_storage_breakdown(force: bool = False) -> dict:
                 parsed = dt.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
                 age = (dt.datetime.now(dt.timezone.utc) - parsed).total_seconds()
                 if 0 <= age < SD_STORAGE_CACHE_TTL_SECONDS:
-                    return cached
+                    return _attach_sd_capacity(cached)
             except ValueError:
                 pass
 

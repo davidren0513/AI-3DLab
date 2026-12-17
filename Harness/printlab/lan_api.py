@@ -286,6 +286,11 @@ class SdCleanupBody(BaseModel):
     mode: Literal["models_30d", "timelapse_30d", "ipcam_7d"]
 
 
+class SdCapacityBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    capacity_gb: float | None = Field(default=None, ge=4, le=2048)
+
+
 class SkipObjectsBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     object_ids: list[int] = Field(min_length=1, max_length=64)
@@ -295,6 +300,15 @@ class SkipObjectsBody(BaseModel):
 @router.get("/sd-storage")
 async def get_lan_sd_storage(force: bool = False):
     return await asyncio.to_thread(lan_history.sd_storage_breakdown, force)
+
+
+@router.put("/sd-storage/capacity")
+async def set_lan_sd_capacity(body: SdCapacityBody, request: Request):
+    _session(request, write=True)
+    try:
+        return await asyncio.to_thread(lan_history.set_sd_capacity_gb, body.capacity_gb)
+    except core.WorkflowError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/sd-storage/cleanup")

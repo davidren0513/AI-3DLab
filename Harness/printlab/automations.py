@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from . import core, filament_library, lan_camera, lan_history, lan_printer, print_guard
 
 log = logging.getLogger("printlab.automations")
@@ -28,6 +30,10 @@ TRIGGER_TYPES = {
     "print_finished": "打印完成",
     "print_paused": "打印暂停",
     "print_failed": "打印异常 / HMS 告警",
+    "progress_reached": "打印进度达到指定%",
+    "layer_reached": "打印到达指定层数",
+    "bed_cooled": "完工后热床冷却到位",
+    "nozzle_temp_high": "喷嘴温度超过阈值",
     "printing_interval": "打印中定时循环",
     "daily_schedule": "每日定时",
     "filament_low": "单卷耗材不足",
@@ -37,14 +43,21 @@ TRIGGER_TYPES = {
 }
 
 ACTION_TYPES = {
+    "delay": "延迟等待",
     "wechat_notify": "微信推送提醒",
+    "webhook": "自定义 Webhook 推送",
     "chamber_light": "机箱照明灯控制",
     "print_speed": "切换打印速度档位",
     "fan_speed": "调节打印机风扇",
+    "set_bed_temp": "设置热床目标温度",
+    "set_nozzle_temp": "设置喷嘴目标温度",
+    "pause_print": "暂停当前打印",
     "sync_ams": "同步 AMS 耗材库",
+    "sd_cleanup": "清理 SD 卡旧文件",
 }
 
 _worker_lock = threading.Lock()
+_delayed_jobs: dict[str, dict[str, Any]] = {}
 _worker_state: dict[str, Any] = {
     "started": False,
     "last_tick_at": None,
@@ -56,6 +69,8 @@ _worker_state: dict[str, Any] = {
     "active_print_name": None,
     "active_print_trays": [],
     "active_print_max_progress": 0,
+    "awaiting_bed_cool": False,
+    "last_finished_task": None,
 }
 
 
@@ -219,12 +234,13 @@ def clear_logs() -> dict:
 
 
 def _read_state() -> dict:
-    data = core.read_json(_runtime_state_path(), {"last_fired": {}, "last_daily": {}, "last_started": {}})
+    data = core.read_json(_runtime_state_path(), {"last_fired": {}, "last_daily": {}, "last_started": {}, "task_once": {}})
     if not isinstance(data, dict):
-        return {"last_fired": {}, "last_daily": {}, "last_started": {}}
+        return {"last_fired": {}, "last_daily": {}, "last_started": {}, "task_once": {}}
     data.setdefault("last_fired", {})
     data.setdefault("last_daily", {})
     data.setdefault("last_started", {})
+    data.setdefault("task_once", {})
     return data
 
 
@@ -272,14 +288,88 @@ def _validate_trigger(trigger: dict) -> dict:
         if gb < 0.2 or gb > 256.0:
             raise core.WorkflowError("SD 卡容量告警阈值需在 0.2 GB 到 256 GB 之间")
         out["max_gb"] = round(gb, 2)
+    elif ttype == "progress_reached":
+        pct = int(trigger.get("target_percent") or 50)
+        if not (1 <= pct <= 99):
+            raise core.WorkflowError("目标进度百分比需在 1% 到 99% 之间")
+        out["target_percent"] = pct
+    elif ttype == "layer_reached":
+        layer = int(trigger.get("target_layer") or 3)
+        if not (1 <= layer <= 50000):
+            raise core.WorkflowError("目标层数需在 1 到 50000 之间")
+        out["target_layer"] = layer
+    elif ttype == "bed_cooled":
+        temp = int(trigger.get("max_bed_temp") or 35)
+        if not (15 <= temp <= 70):
+            raise core.WorkflowError("热床冷却目标温度需在 15°C 到 70°C 之间")
+        out["max_bed_temp"] = temp
+    elif ttype == "nozzle_temp_high":
+        temp = int(trigger.get("min_nozzle_temp") or 260)
+        if not (50 <= temp <= 310):
+            raise core.WorkflowError("喷嘴温度阈值需在 50°C 到 310°C 之间")
+        out["min_nozzle_temp"] = temp
     return out
+
+
+def _validate_hhmm(raw: str, label: str) -> str:
+    hhmm = str(raw or "").strip()
+    parts = hhmm.split(":")
+    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        raise core.WorkflowError(f"{label}格式必须为 HH:MM，例如 22:00")
+    hh, mm = int(parts[0]), int(parts[1])
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise core.WorkflowError(f"{label}超出有效范围（00:00 - 23:59）")
+    return f"{hh:02d}:{mm:02d}"
+
+
+def _validate_conditions(conditions: dict | None) -> dict:
+    if not conditions or not isinstance(conditions, dict):
+        return {}
+    out: dict[str, Any] = {}
+    tw = conditions.get("time_window")
+    if isinstance(tw, dict) and (tw.get("start") or tw.get("end")):
+        out["time_window"] = {
+            "start": _validate_hhmm(tw.get("start") or "00:00", "生效起始时间"),
+            "end": _validate_hhmm(tw.get("end") or "23:59", "生效结束时间"),
+        }
+    pstate = str(conditions.get("printer_state") or "any").strip().lower()
+    if pstate not in {"any", "printing", "idle"}:
+        raise core.WorkflowError("设备状态条件仅支持 any / printing / idle")
+    if pstate != "any":
+        out["printer_state"] = pstate
+    return out
+
+
+def _conditions_match(conditions: dict | None, *, cur_gstate: str | None, local_dt: dt.datetime) -> bool:
+    if not conditions or not isinstance(conditions, dict):
+        return True
+    pstate = str(conditions.get("printer_state") or "any").lower()
+    if pstate == "printing" and cur_gstate not in {"RUNNING", "PAUSE", "PREPARE"}:
+        return False
+    if pstate == "idle" and cur_gstate in {"RUNNING", "PAUSE", "PREPARE"}:
+        return False
+    tw = conditions.get("time_window")
+    if isinstance(tw, dict) and tw.get("start") and tw.get("end"):
+        cur_m = local_dt.hour * 60 + local_dt.minute
+        sh, sm = [int(x) for x in str(tw["start"]).split(":")]
+        eh, em = [int(x) for x in str(tw["end"]).split(":")]
+        start_m = sh * 60 + sm
+        end_m = eh * 60 + em
+        if start_m <= end_m:
+            if not (start_m <= cur_m <= end_m):
+                return False
+        else:
+            # Overnight window, e.g. 22:00 -> 07:00
+            if not (cur_m >= start_m or cur_m <= end_m):
+                return False
+    return True
 
 
 def _validate_actions(actions: list[dict]) -> list[dict]:
     if not isinstance(actions, list) or not actions:
         raise core.WorkflowError("请至少配置一个执行动作")
-    if len(actions) > 8:
-        raise core.WorkflowError("单条自动化最多配置 8 个动作")
+    if len(actions) > 12:
+        raise core.WorkflowError("单条自动化最多配置 12 个动作")
     cleaned: list[dict] = []
     for raw in actions:
         if not isinstance(raw, dict):
@@ -287,7 +377,12 @@ def _validate_actions(actions: list[dict]) -> list[dict]:
         atype = str(raw.get("type") or "").strip()
         if atype not in ACTION_TYPES:
             raise core.WorkflowError(f"不支持的动作类型：{atype}")
-        if atype == "wechat_notify":
+        if atype == "delay":
+            sec = int(raw.get("seconds") or 0)
+            if sec < 1 or sec > 86400:
+                raise core.WorkflowError("延迟等待时间需在 1 秒到 86400 秒（24 小时）之间")
+            cleaned.append({"type": "delay", "seconds": sec})
+        elif atype == "wechat_notify":
             msg = str(raw.get("message") or "").strip()
             if not msg:
                 raise core.WorkflowError("微信提醒消息内容不能为空")
@@ -298,6 +393,14 @@ def _validate_actions(actions: list[dict]) -> list[dict]:
                     "attach_camera": bool(raw.get("attach_camera", False)),
                 }
             )
+        elif atype == "webhook":
+            url = str(raw.get("url") or "").strip()
+            msg = str(raw.get("message") or "").strip()
+            if not url.startswith(("http://", "https://")) or len(url) > 500:
+                raise core.WorkflowError("Webhook URL 必须以 http:// 或 https:// 开头")
+            if not msg:
+                raise core.WorkflowError("Webhook 推送内容不能为空")
+            cleaned.append({"type": "webhook", "url": url, "message": msg[:1200]})
         elif atype == "chamber_light":
             cleaned.append({"type": "chamber_light", "on": bool(raw.get("on", False))})
         elif atype == "print_speed":
@@ -311,8 +414,21 @@ def _validate_actions(actions: list[dict]) -> list[dict]:
                 raise core.WorkflowError("风扇通道仅支持 part / aux / chamber")
             pct = max(0, min(100, int(raw.get("percent") or 0)))
             cleaned.append({"type": "fan_speed", "fan": fan, "percent": pct})
+        elif atype == "set_bed_temp":
+            temp = max(0, min(110, int(raw.get("temp") or 0)))
+            cleaned.append({"type": "set_bed_temp", "temp": temp})
+        elif atype == "set_nozzle_temp":
+            temp = max(0, min(300, int(raw.get("temp") or 0)))
+            cleaned.append({"type": "set_nozzle_temp", "temp": temp})
+        elif atype == "pause_print":
+            cleaned.append({"type": "pause_print"})
         elif atype == "sync_ams":
             cleaned.append({"type": "sync_ams"})
+        elif atype == "sd_cleanup":
+            mode = str(raw.get("mode") or "ipcam_7d").strip()
+            if mode not in {"ipcam_7d", "timelapse_30d", "models_30d"}:
+                raise core.WorkflowError("SD 卡清理模式仅支持 ipcam_7d / timelapse_30d / models_30d")
+            cleaned.append({"type": "sd_cleanup", "mode": mode})
     return cleaned
 
 
@@ -324,6 +440,17 @@ def list_view() -> dict:
     gcfg = print_guard.public_config()
     with _worker_lock:
         rt = dict(_worker_state)
+        pending = [
+            {
+                "job_id": jid,
+                "rule_id": info["rule_id"],
+                "rule_name": info["rule_name"],
+                "started_at": info["started_at"],
+                "total_delay_seconds": info["total_delay_seconds"],
+                "current_step": info["current_step"],
+            }
+            for jid, info in _delayed_jobs.items()
+        ]
     last_24h = 0
     now_utc = dt.datetime.now(dt.timezone.utc)
     for row in logs:
@@ -350,6 +477,7 @@ def list_view() -> dict:
             "last_gcode_state": rt["last_gcode_state"],
             "last_sd_total_bytes": rt["last_sd_total_bytes"],
             "last_error": rt["last_error"],
+            "pending_delayed": pending,
         },
         "updated_at": doc.get("updated_at"),
         "print_authorized": False,
@@ -363,6 +491,7 @@ def save_rule(
     description: str = "",
     enabled: bool = True,
     trigger: dict,
+    conditions: dict | None = None,
     actions: list[dict],
     cooldown_seconds: int = 300,
 ) -> dict:
@@ -370,6 +499,7 @@ def save_rule(
     if not clean_name:
         raise core.WorkflowError("规则名称不能为空")
     clean_trigger = _validate_trigger(trigger)
+    clean_conditions = _validate_conditions(conditions)
     clean_actions = _validate_actions(actions)
     cooldown = max(0, min(7 * 86400, int(cooldown_seconds if cooldown_seconds is not None else 300)))
 
@@ -386,6 +516,7 @@ def save_rule(
                 "description": str(description or "").strip()[:240],
                 "enabled": bool(enabled),
                 "trigger": clean_trigger,
+                "conditions": clean_conditions,
                 "actions": clean_actions,
                 "cooldown_seconds": cooldown,
                 "updated_at": now,
@@ -400,6 +531,7 @@ def save_rule(
                 "description": str(description or "").strip()[:240],
                 "enabled": bool(enabled),
                 "trigger": clean_trigger,
+                "conditions": clean_conditions,
                 "actions": clean_actions,
                 "cooldown_seconds": cooldown,
                 "created_at": now,
@@ -474,16 +606,75 @@ def _device_template_ctx(dev: dict | None, reason: str = "") -> dict[str, Any]:
     }
 
 
-def _execute_rule_actions(rule: dict, ctx: dict[str, Any], *, trigger_reason: str, manual: bool = False) -> dict:
+def _fmt_delay_label(seconds: int) -> str:
+    sec = max(1, int(seconds))
+    if sec >= 3600 and sec % 3600 == 0:
+        return f"{sec // 3600} 小时"
+    if sec >= 60 and sec % 60 == 0:
+        return f"{sec // 60} 分钟"
+    if sec >= 60:
+        return f"{sec // 60} 分 {sec % 60} 秒"
+    return f"{sec} 秒"
+
+
+def _send_webhook(url: str, message: str, rule_name: str) -> str:
+    low = url.lower()
+    if "qyapi.weixin.qq.com" in low:
+        payload: dict[str, Any] = {"msgtype": "markdown", "markdown": {"content": message}}
+    elif "oapi.dingtalk.com" in low:
+        payload = {"msgtype": "text", "text": {"content": message}}
+    elif "open.feishu.cn" in low or "open.larksuite.com" in low:
+        payload = {"msg_type": "text", "content": {"text": message}}
+    else:
+        payload = {"title": f"AI-3DLab · {rule_name}", "body": message, "text": message, "rule": rule_name}
+    resp = httpx.post(url, json=payload, timeout=12.0)
+    if resp.status_code >= 400:
+        raise core.WorkflowError(f"Webhook 返回 HTTP {resp.status_code}：{resp.text[:160]}")
+    return f"Webhook 推送成功（HTTP {resp.status_code}）"
+
+
+def _execute_rule_actions(
+    rule: dict,
+    ctx: dict[str, Any],
+    *,
+    trigger_reason: str,
+    manual: bool = False,
+    cancel_event: threading.Event | None = None,
+    job_id: str | None = None,
+) -> dict:
     results: list[dict] = []
     all_ok = True
     cached_jpg: bytes | None = None
+    live_ctx = dict(ctx)
 
-    for act in rule.get("actions") or []:
+    for idx, act in enumerate(rule.get("actions") or [], start=1):
         atype = act.get("type")
+        if job_id:
+            with _worker_lock:
+                if job_id in _delayed_jobs:
+                    _delayed_jobs[job_id]["current_step"] = f"第 {idx} 步：{ACTION_TYPES.get(atype, atype)}"
         try:
-            if atype == "wechat_notify":
-                msg = _render_template(str(act.get("message") or ""), ctx)
+            if atype == "delay":
+                sec = max(1, min(86400, int(act.get("seconds") or 1)))
+                if cancel_event is not None:
+                    interrupted = cancel_event.wait(sec)
+                    if interrupted:
+                        results.append({"type": atype, "ok": False, "detail": f"等待 {_fmt_delay_label(sec)} 时已被手动取消"})
+                        all_ok = False
+                        break
+                else:
+                    time.sleep(sec)
+                # Refresh live printer telemetry & invalidate cached snapshot after waiting
+                cached_jpg = None
+                try:
+                    if lan_printer.is_enabled():
+                        refreshed = lan_printer.device_status(force=False)
+                        live_ctx = _device_template_ctx(refreshed, reason=str(live_ctx.get("reason") or ""))
+                except Exception:
+                    pass
+                results.append({"type": atype, "ok": True, "detail": f"已延迟等待 {_fmt_delay_label(sec)} 并刷新设备状态"})
+            elif atype == "wechat_notify":
+                msg = _render_template(str(act.get("message") or ""), live_ctx)
                 jpg = None
                 if act.get("attach_camera"):
                     if cached_jpg is None:
@@ -500,6 +691,10 @@ def _execute_rule_actions(rule: dict, ctx: dict[str, Any], *, trigger_reason: st
                         "detail": f"微信推送成功（{'附实时图' if push_res.get('attached_image') else '纯文本'}）",
                     }
                 )
+            elif atype == "webhook":
+                msg = _render_template(str(act.get("message") or ""), live_ctx)
+                detail = _send_webhook(str(act.get("url") or ""), msg, str(rule.get("name") or "自动化"))
+                results.append({"type": atype, "ok": True, "detail": detail})
             elif atype == "chamber_light":
                 on = bool(act.get("on"))
                 lan_printer.set_chamber_light(on)
@@ -513,6 +708,17 @@ def _execute_rule_actions(rule: dict, ctx: dict[str, Any], *, trigger_reason: st
                 pct = int(act.get("percent") or 0)
                 lan_printer.set_fan_speed(fan, pct)
                 results.append({"type": atype, "ok": True, "detail": f"已将 {fan} 风扇设为 {pct}%"})
+            elif atype == "set_bed_temp":
+                temp = int(act.get("temp") or 0)
+                lan_printer.set_bed_temp(temp)
+                results.append({"type": atype, "ok": True, "detail": f"已设置热床目标温度为 {temp}°C"})
+            elif atype == "set_nozzle_temp":
+                temp = int(act.get("temp") or 0)
+                lan_printer.set_nozzle_temp(temp)
+                results.append({"type": atype, "ok": True, "detail": f"已设置喷嘴目标温度为 {temp}°C"})
+            elif atype == "pause_print":
+                lan_printer.send_pause_print()
+                results.append({"type": atype, "ok": True, "detail": "已向 P1S 发送暂停打印指令"})
             elif atype == "sync_ams":
                 dev = lan_printer.device_status(force=True)
                 if dev.get("state") != "online" or not isinstance(dev.get("printer"), dict):
@@ -523,6 +729,17 @@ def _execute_rule_actions(rule: dict, ctx: dict[str, Any], *, trigger_reason: st
                         "type": atype,
                         "ok": True,
                         "detail": f"AMS 已同步（新增 {len(res['sync']['added'])} / 更新 {len(res['sync']['updated'])}）",
+                    }
+                )
+            elif atype == "sd_cleanup":
+                mode = str(act.get("mode") or "ipcam_7d")
+                res = lan_history.quick_cleanup_sd(mode)
+                freed_mb = res.get("freed_bytes", 0) / (1024 * 1024)
+                results.append(
+                    {
+                        "type": atype,
+                        "ok": True,
+                        "detail": f"已清理 SD 卡（{mode}）：删除 {res.get('deleted_count', 0)} 项，释放 {freed_mb:.1f} MB",
                     }
                 )
             else:
@@ -546,6 +763,65 @@ def _execute_rule_actions(rule: dict, ctx: dict[str, Any], *, trigger_reason: st
     return entry
 
 
+def _total_delay_seconds(rule: dict) -> int:
+    return sum(int(a.get("seconds") or 0) for a in (rule.get("actions") or []) if a.get("type") == "delay")
+
+
+def _spawn_delayed_rule_execution(rule: dict, ctx: dict[str, Any], *, trigger_reason: str, manual: bool) -> dict:
+    job_id = f"delay-{secrets.token_hex(4)}"
+    cancel_ev = threading.Event()
+    total_sec = _total_delay_seconds(rule)
+    job_meta = {
+        "job_id": job_id,
+        "rule_id": rule["id"],
+        "rule_name": rule["name"],
+        "started_at": core.now(),
+        "total_delay_seconds": total_sec,
+        "current_step": f"已启动含延迟任务（共等待 {_fmt_delay_label(total_sec)}）",
+        "cancel_event": cancel_ev,
+    }
+    with _worker_lock:
+        _delayed_jobs[job_id] = job_meta
+
+    def _runner():
+        try:
+            _execute_rule_actions(
+                dict(rule),
+                dict(ctx),
+                trigger_reason=trigger_reason,
+                manual=manual,
+                cancel_event=cancel_ev,
+                job_id=job_id,
+            )
+        finally:
+            with _worker_lock:
+                _delayed_jobs.pop(job_id, None)
+
+    t = threading.Thread(target=_runner, name=f"auto-delay-{job_id}", daemon=True)
+    t.start()
+    return {
+        "id": job_id,
+        "at": job_meta["started_at"],
+        "rule_id": rule["id"],
+        "rule_name": rule["name"],
+        "trigger_type": (rule.get("trigger") or {}).get("type"),
+        "manual": manual,
+        "reason": trigger_reason,
+        "ok": True,
+        "async_delayed": True,
+        "results": [{"type": "delay", "ok": True, "detail": f"已在后台启动延迟执行序列（总延迟 {_fmt_delay_label(total_sec)}），完成后写入日志"}],
+    }
+
+
+def cancel_delayed_job(job_id: str) -> dict:
+    with _worker_lock:
+        job = _delayed_jobs.get(job_id)
+        if not job:
+            raise core.WorkflowError(f"未找到进行中的延迟任务：{job_id}")
+        job["cancel_event"].set()
+    return {"cancelled_job_id": job_id, "overview": list_view(), "print_authorized": False}
+
+
 def test_run_rule(rule_id: str) -> dict:
     with core.lock("automations"):
         doc = _load_rules_doc()
@@ -561,7 +837,10 @@ def test_run_rule(rule_id: str) -> dict:
     except Exception:
         dev = None
     ctx = _device_template_ctx(dev, reason="手动立即试跑测试（条件模拟触发）")
-    entry = _execute_rule_actions(rule_copy, ctx, trigger_reason="手动试跑", manual=True)
+    if _total_delay_seconds(rule_copy) > 10:
+        entry = _spawn_delayed_rule_execution(rule_copy, ctx, trigger_reason="手动试跑（后台延迟执行）", manual=True)
+    else:
+        entry = _execute_rule_actions(rule_copy, ctx, trigger_reason="手动试跑", manual=True)
     return {"log": entry, "overview": list_view(), "print_authorized": False}
 
 
@@ -707,9 +986,18 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
                     if slot_no not in _worker_state["active_print_trays"]:
                         _worker_state["active_print_trays"].append(slot_no)
             elif cur_gstate in {"FINISH", "FAILED", "IDLE"}:
+                if cur_gstate == "FINISH" and prev_gstate in {"RUNNING", "PAUSE", "PREPARE"}:
+                    _worker_state["awaiting_bed_cool"] = True
+                    _worker_state["last_finished_task"] = (pr.get("current_print") if pr else None) or tracked_task
+                elif cur_gstate == "RUNNING":
+                    _worker_state["awaiting_bed_cool"] = False
                 _worker_state["active_print_name"] = None
                 _worker_state["active_print_trays"] = []
                 _worker_state["active_print_max_progress"] = 0
+        if cur_gstate in {"RUNNING", "PREPARE"}:
+            _worker_state["awaiting_bed_cool"] = False
+        awaiting_bed_cool = bool(_worker_state.get("awaiting_bed_cool"))
+        last_finished_task = _worker_state.get("last_finished_task")
 
     # Automatic third-party filament deduction on print finish or mid-print failure
     deduct_summaries: list[str] = []
@@ -737,9 +1025,19 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
     executed: list[dict] = []
     cur_task_name = str((pr or {}).get("current_print") or "").strip()
     cur_progress = (pr or {}).get("progress")
+    cur_layer = (pr or {}).get("layer_num")
+    cur_temps = (pr or {}).get("temperatures") or {}
+    cur_bed_temp = cur_temps.get("bed")
+    cur_nozzle_temp = cur_temps.get("nozzle")
     if cur_gstate in {"FINISH", "FAILED"} and state["last_started"]:
         state["last_started"] = {}
         state_dirty = True
+    if cur_gstate in {"FINISH", "FAILED", "IDLE"} and state["task_once"]:
+        state["task_once"] = {}
+        state_dirty = True
+
+    eval_local_dt = now_dt if now_dt is not None else _local_now()
+    bed_cool_consumed = False
 
     for rule in rules:
         rid = rule["id"]
@@ -748,6 +1046,9 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
         cooldown = int(rule.get("cooldown_seconds") or 0)
         reason: str | None = None
         fire_key = rid
+
+        if not _conditions_match(rule.get("conditions"), cur_gstate=cur_gstate, local_dt=eval_local_dt):
+            continue
 
         # 1. Event-based triggers (require observed state transition; never fire on very first boot read)
         if ttype == "print_started":
@@ -858,12 +1159,69 @@ def evaluate_once(*, dev: dict | None = None, lib: dict | None = None, sd_total_
             if used_gb >= max_gb and _cooldown_ok(state, fire_key, cooldown, now_ts):
                 reason = f"P1S SD 卡打印缓存与延时摄影当前共占用 {used_gb:.2f} GB（超过告警阈值 {max_gb:.1f} GB）。"
 
+        # 8. Progress reached threshold (fires once per print task)
+        elif ttype == "progress_reached" and pr:
+            target_pct = int(trig.get("target_percent") or 50)
+            task_sig = cur_task_name or "__active__"
+            if (
+                cur_gstate == "RUNNING"
+                and cur_progress is not None
+                and int(cur_progress) >= target_pct
+                and state["task_once"].get(rid) != task_sig
+                and _cooldown_ok(state, fire_key, cooldown, now_ts)
+            ):
+                reason = f"打印进度已达到 {int(cur_progress)}%（目标阈值 {target_pct}%）"
+                state["task_once"][rid] = task_sig
+                state_dirty = True
+
+        # 9. Layer reached threshold (fires once per print task)
+        elif ttype == "layer_reached" and pr:
+            target_layer = int(trig.get("target_layer") or 3)
+            task_sig = cur_task_name or "__active__"
+            if (
+                cur_gstate == "RUNNING"
+                and cur_layer is not None
+                and int(cur_layer) >= target_layer
+                and state["task_once"].get(rid) != task_sig
+                and _cooldown_ok(state, fire_key, cooldown, now_ts)
+            ):
+                reason = f"当前已打印至第 {int(cur_layer)} 层（目标阈值第 {target_layer} 层）"
+                state["task_once"][rid] = task_sig
+                state_dirty = True
+
+        # 10. Bed cooled after print finished
+        elif ttype == "bed_cooled" and pr:
+            max_bed = float(trig.get("max_bed_temp") or 35)
+            if (
+                awaiting_bed_cool
+                and cur_gstate in {"FINISH", "IDLE"}
+                and cur_bed_temp is not None
+                and float(cur_bed_temp) <= max_bed
+                and _cooldown_ok(state, fire_key, cooldown, now_ts)
+            ):
+                done_name = last_finished_task or cur_task_name or "刚完成的任务"
+                reason = f"任务「{done_name}」完工后热床已冷却至 {cur_bed_temp}°C（≤ {int(max_bed)}°C），可安全取件。"
+                bed_cool_consumed = True
+
+        # 11. Nozzle temperature high threshold
+        elif ttype == "nozzle_temp_high" and pr:
+            min_noz = float(trig.get("min_nozzle_temp") or 260)
+            if cur_nozzle_temp is not None and float(cur_nozzle_temp) >= min_noz and _cooldown_ok(state, fire_key, cooldown, now_ts):
+                reason = f"检测到喷嘴温度已达 {cur_nozzle_temp}°C（≥ 阈值 {int(min_noz)}°C）。"
+
         if reason:
             ctx = _device_template_ctx(dev, reason=reason)
-            entry = _execute_rule_actions(rule, ctx, trigger_reason=reason, manual=False)
+            if _total_delay_seconds(rule) > 0:
+                entry = _spawn_delayed_rule_execution(rule, ctx, trigger_reason=reason, manual=False)
+            else:
+                entry = _execute_rule_actions(rule, ctx, trigger_reason=reason, manual=False)
             executed.append(entry)
             state["last_fired"][fire_key] = now_ts
             state_dirty = True
+
+    if bed_cool_consumed:
+        with _worker_lock:
+            _worker_state["awaiting_bed_cool"] = False
 
     if state_dirty:
         _save_state(state)

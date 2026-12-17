@@ -264,3 +264,113 @@ def test_auto_deduct_third_party_filaments_and_gcode_header_parser(client):
     assert rfid_after["remaining_grams"] == 800.0  # untouched!
     assert third_after["remaining_grams"] == 326.9  # 500 - 173.1!
 
+
+def test_delay_action_conditions_and_new_triggers(client, monkeypatch):
+    import datetime as dt
+    import time as pytime
+    from printlab import lan_printer
+
+    events: list[tuple] = []
+    monkeypatch.setattr(lan_printer, "set_chamber_light", lambda on: events.append(("light", on)) or {"ok": True})
+    monkeypatch.setattr(lan_printer, "set_bed_temp", lambda t: events.append(("bed", t)) or {"ok": True})
+    monkeypatch.setattr(lan_printer, "set_nozzle_temp", lambda t: events.append(("nozzle", t)) or {"ok": True})
+    monkeypatch.setattr(lan_printer, "is_enabled", lambda: False)
+
+    # Clear starter rules for deterministic test
+    for r in list(automations.list_view()["rules"]):
+        automations.delete_rule(r["id"])
+
+    # 1. Delay action (1s) + bed/nozzle temp + overnight time_window condition
+    saved = automations.save_rule(
+        name="夜间到第3层延迟关灯降温",
+        enabled=True,
+        trigger={"type": "layer_reached", "target_layer": 3},
+        conditions={"time_window": {"start": "22:00", "end": "07:00"}},
+        actions=[
+            {"type": "delay", "seconds": 1},
+            {"type": "chamber_light", "on": False},
+            {"type": "set_bed_temp", "temp": 0},
+        ],
+        cooldown_seconds=0,
+    )["rule"]
+
+    dev_layer3 = {
+        "state": "online",
+        "printer": {
+            "gcode_state": "RUNNING",
+            "current_print": "robot.3mf",
+            "progress": 12,
+            "layer_num": 3,
+            "total_layers": 100,
+            "temperatures": {"nozzle": 220, "bed": 60},
+        },
+    }
+    # Daytime (14:00) -> blocked by time_window
+    day_dt = dt.datetime(2026, 12, 17, 14, 0, tzinfo=dt.timezone(dt.timedelta(hours=8)))
+    assert automations.evaluate_once(dev=dev_layer3, now_dt=day_dt) == []
+
+    # Nighttime (23:30) -> triggers async delayed execution!
+    night_dt = dt.datetime(2026, 12, 17, 23, 30, tzinfo=dt.timezone(dt.timedelta(hours=8)))
+    fired = automations.evaluate_once(dev=dev_layer3, now_dt=night_dt)
+    assert len(fired) == 1
+    assert fired[0]["async_delayed"] is True
+    # Must NOT fire a second time for the same task
+    assert automations.evaluate_once(dev=dev_layer3, now_dt=night_dt) == []
+
+    # Wait briefly for 1s delayed worker thread to finish
+    for _ in range(30):
+        if ("bed", 0) in events:
+            break
+        pytime.sleep(0.1)
+    assert ("light", False) in events
+    assert ("bed", 0) in events
+
+    # 2. bed_cooled trigger fires once after FINISH when bed drops <= 35°C
+    automations.save_rule(
+        name="热床冷却提醒",
+        enabled=True,
+        trigger={"type": "bed_cooled", "max_bed_temp": 35},
+        actions=[{"type": "set_nozzle_temp", "temp": 0}],
+        cooldown_seconds=0,
+    )
+    dev_finish_hot = {
+        "state": "online",
+        "printer": {"gcode_state": "FINISH", "current_print": "robot.3mf", "temperatures": {"nozzle": 80, "bed": 55}},
+    }
+    automations.evaluate_once(dev=dev_finish_hot, now_dt=night_dt)
+    assert ("nozzle", 0) not in events
+
+    dev_finish_cool = {
+        "state": "online",
+        "printer": {"gcode_state": "FINISH", "current_print": "robot.3mf", "temperatures": {"nozzle": 30, "bed": 34}},
+    }
+    cooled = automations.evaluate_once(dev=dev_finish_cool, now_dt=night_dt)
+    assert len(cooled) == 1
+    assert ("nozzle", 0) in events
+
+
+def test_sd_storage_total_capacity_and_config(client):
+    from printlab import lan_history
+
+    gib = 1024 ** 3
+    files = [
+        {"folder": "/ipcam", "name": "a.mp4", "size": int(10 * gib)},
+        {"folder": "/cache", "name": "b.3mf", "size": int(6 * gib)},
+    ]
+    bd = lan_history._build_sd_breakdown_from_files(files, ip="192.168.10.152")
+    assert bd["capacity_gb"] == 32
+    assert bd["capacity_source"] == "auto_estimated"
+    assert bd["used_percent"] == 50.0
+    assert bd["free_bytes"] == int(16 * gib)
+
+    # Configure explicit 64 GB SD card
+    lan_history.set_sd_capacity_gb(64)
+    bd2 = lan_history._build_sd_breakdown_from_files(files, ip="192.168.10.152")
+    assert bd2["capacity_gb"] == 64
+    assert bd2["capacity_source"] == "configured"
+    assert bd2["used_percent"] == 25.0
+    assert bd2["free_bytes"] == int(48 * gib)
+    ipcam_cat = next(c for c in bd2["categories"] if c["key"] == "ipcam")
+    assert ipcam_cat["capacity_percent"] == round(10 / 64 * 100, 1)
+
+

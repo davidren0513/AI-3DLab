@@ -19,7 +19,8 @@ class AutomationRuleUpsert(BaseModel):
     description: str = Field(default="", max_length=240)
     enabled: StrictBool = True
     trigger: dict[str, Any]
-    actions: list[dict[str, Any]] = Field(min_length=1, max_length=8)
+    conditions: dict[str, Any] | None = None
+    actions: list[dict[str, Any]] = Field(min_length=1, max_length=12)
     cooldown_seconds: int = Field(default=300, ge=0, le=7 * 86400)
 
 
@@ -87,3 +88,12 @@ async def test_rule(rule_id: str, request: Request):
 def clear_logs(request: Request):
     _session(request, write=True)
     return automations.clear_logs()
+
+
+@router.post("/delayed/{job_id}/cancel")
+def cancel_delayed(job_id: str, request: Request):
+    _session(request, write=True)
+    try:
+        return automations.cancel_delayed_job(job_id)
+    except core.WorkflowError as exc:
+        raise _err(exc) from exc

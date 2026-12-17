@@ -332,11 +332,15 @@ OPENAI_TOOLS: list[dict] = [
             "enabled": {"type": "boolean", "description": "是否启用，默认 true"},
             "trigger": {
                 "type": "object",
-                "description": "触发条件对象，必须含 type（print_started / print_finished / print_paused / print_failed / printing_interval / daily_schedule / filament_low / stock_low / ams_humidity_high / sdcard_usage_high）及对应参数如 time:'23:00'、only_when_idle、interval_seconds、threshold_grams、threshold_percent、material、min_spools、max_humidity_percent、max_gb",
+                "description": "触发条件对象，必须含 type（print_started / print_finished / print_paused / print_failed / progress_reached / layer_reached / bed_cooled / nozzle_temp_high / printing_interval / daily_schedule / filament_low / stock_low / ams_humidity_high / sdcard_usage_high）及对应参数如 time:'23:00'、only_when_idle、interval_seconds、target_percent、target_layer、max_bed_temp、min_nozzle_temp、threshold_grams、threshold_percent、material、min_spools、max_humidity_percent、max_gb",
+            },
+            "conditions": {
+                "type": "object",
+                "description": "可选前置条件对象，如 time_window:{start:'22:00', end:'07:00'}、printer_state:'printing'|'idle'|'any'",
             },
             "actions": {
                 "type": "array",
-                "description": "动作数组，每项含 type（wechat_notify / chamber_light / print_speed / fan_speed / sync_ams）及参数如 message、attach_camera、on、level、fan、percent",
+                "description": "动作数组（最多 12 步，按顺序执行），每项含 type（delay / wechat_notify / webhook / chamber_light / print_speed / fan_speed / set_bed_temp / set_nozzle_temp / pause_print / sync_ams / sd_cleanup）及参数如 seconds、message、attach_camera、url、on、level、fan、percent、temp、mode",
                 "items": {"type": "object"},
             },
             "cooldown_seconds": {"type": "integer", "description": "防重复冷却秒数，默认 300"},
@@ -1315,6 +1319,7 @@ def execute_tool_call(role: str, tool_name: str, raw_args: dict | str | None) ->
                 description=str(args.get("description") or ""),
                 enabled=bool(args.get("enabled", True)),
                 trigger=args.get("trigger") or {},
+                conditions=args.get("conditions") or None,
                 actions=args.get("actions") or [],
                 cooldown_seconds=int(args.get("cooldown_seconds") if args.get("cooldown_seconds") is not None else 300),
             )

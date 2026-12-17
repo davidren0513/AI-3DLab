@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { HardDrive, RefreshCw, Trash2, CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { HardDrive, RefreshCw, Trash2, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
 import { requestJson } from './request-json';
 import './sd-storage-bar.css';
 
+const SD_CAPACITY_PRESETS = [32, 64, 128, 256, 512];
+
 let _sdCsrf = '';
 
-async function postSdCleanup(mode) {
+async function writeSdApi(url, method, body) {
   const send = (tok) =>
-    requestJson('/api/device/lan/sd-storage/cleanup', {
-      method: 'POST',
+    requestJson(url, {
+      method,
       headers: { 'Content-Type': 'application/json', 'X-PrintLab-CSRF': tok },
-      body: JSON.stringify({ mode }),
+      body: JSON.stringify(body),
     });
   if (!_sdCsrf) {
     const s = await requestJson('/api/prepared/session');
@@ -28,6 +30,14 @@ async function postSdCleanup(mode) {
   }
 }
 
+function postSdCleanup(mode) {
+  return writeSdApi('/api/device/lan/sd-storage/cleanup', 'POST', { mode });
+}
+
+function saveSdCapacity(capacityGb) {
+  return writeSdApi('/api/device/lan/sd-storage/capacity', 'PUT', { capacity_gb: capacityGb });
+}
+
 function fmtSize(bytes) {
   const n = Number(bytes || 0);
   if (n <= 0) return '0 B';
@@ -42,6 +52,9 @@ export default function SdStorageBar({ onCleaned }) {
   const [loading, setLoading] = useState(true);
   const [busyMode, setBusyMode] = useState('');
   const [showLargest, setShowLargest] = useState(false);
+  const [showCapEditor, setShowCapEditor] = useState(false);
+  const [capInput, setCapInput] = useState('');
+  const [savingCap, setSavingCap] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -86,10 +99,33 @@ export default function SdStorageBar({ onCleaned }) {
     }
   }
 
+  async function handleSetCapacity(val) {
+    setSavingCap(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await saveSdCapacity(val);
+      setData(res);
+      setShowCapEditor(false);
+      setCapInput('');
+      setNotice(val ? `已将 SD 卡标称总容量设为 ${val} GB。` : '已恢复自动估算 SD 卡容量。');
+    } catch (err) {
+      setError(`保存 SD 卡容量失败：${err.message}`);
+    } finally {
+      setSavingCap(false);
+    }
+  }
+
   const categories = data?.categories || [];
   const candidates = data?.cleanup_candidates || {};
   const largest = data?.largest_files || [];
   const totalBytes = Number(data?.total_used_bytes || 0);
+  const capacityGb = Number(data?.capacity_gb || 0);
+  const capacityBytes = Number(data?.capacity_bytes || 0);
+  const freeBytes = Number(data?.free_bytes || 0);
+  const usedPercent = Number(data?.used_percent || 0);
+  const freePercent = Number(data?.free_percent || 0);
+  const isEstimatedCap = data?.capacity_source !== 'configured';
   const unavailable = data && data.state !== 'online';
 
   return (
@@ -107,12 +143,31 @@ export default function SdStorageBar({ onCleaned }) {
                 ? '正在通过 FTPS 扫描 SD 卡目录…'
                 : unavailable
                 ? data?.message || '当前无法连接 P1S SD 卡'
-                : `已扫描 ${data?.total_files ?? 0} 个文件，合计占用 ${fmtSize(totalBytes)}`}
+                : `总容量 ${capacityGb} GB${isEstimatedCap ? '（自动估算，可点击修改）' : ''} · 已用 ${fmtSize(totalBytes)}（${usedPercent}%）· 剩余 ${fmtSize(freeBytes)} · 共 ${data?.total_files ?? 0} 个文件`}
             </span>
           </div>
         </div>
         <div className="sdbar-head-right">
-          {!unavailable && totalBytes > 0 && <strong className="sdbar-total">{fmtSize(totalBytes)}</strong>}
+          {!unavailable && capacityGb > 0 && (
+            <div className="sdbar-total-wrap">
+              <strong className="sdbar-total">
+                {fmtSize(totalBytes)}
+                <small> / {capacityGb} GB</small>
+              </strong>
+              <button
+                type="button"
+                className="sdbar-cap-btn"
+                title="设置实际 SD 卡总容量"
+                onClick={() => {
+                  setCapInput(String(capacityGb || 32));
+                  setShowCapEditor((v) => !v);
+                }}
+              >
+                <SlidersHorizontal size={12} />
+                容量
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="button secondary sdbar-refresh"
@@ -124,6 +179,48 @@ export default function SdStorageBar({ onCleaned }) {
           </button>
         </div>
       </div>
+
+      {showCapEditor && !unavailable && (
+        <div className="sdbar-cap-bar">
+          <span className="sdbar-cap-label">选择您的 P1S SD 卡标称总容量：</span>
+          <div className="sdbar-cap-presets">
+            {SD_CAPACITY_PRESETS.map((gb) => (
+              <button
+                key={gb}
+                type="button"
+                className={`sdbar-cap-chip ${capacityGb === gb && !isEstimatedCap ? 'active' : ''}`}
+                disabled={savingCap}
+                onClick={() => handleSetCapacity(gb)}
+              >
+                {gb} GB
+              </button>
+            ))}
+          </div>
+          <form
+            className="sdbar-cap-custom"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const num = Number(capInput);
+              if (Number.isFinite(num) && num >= 4 && num <= 2048) {
+                handleSetCapacity(num);
+              }
+            }}
+          >
+            <input
+              type="number"
+              min="4"
+              max="2048"
+              step="1"
+              value={capInput}
+              onChange={(e) => setCapInput(e.target.value)}
+              placeholder="自定义 GB"
+            />
+            <button type="submit" className="button primary sdbar-cap-save" disabled={savingCap}>
+              保存
+            </button>
+          </form>
+        </div>
+      )}
 
       {notice && (
         <div className="sdbar-banner ok" role="status">
@@ -140,21 +237,37 @@ export default function SdStorageBar({ onCleaned }) {
 
       {data && !unavailable && (
         <>
-          <div className="sdbar-track" role="img" aria-label="SD 卡分类占比条">
+          <div
+            className="sdbar-track"
+            role="img"
+            aria-label={`SD 卡总容量 ${capacityGb} GB，已用 ${fmtSize(totalBytes)}（${usedPercent}%），剩余 ${fmtSize(freeBytes)}`}
+          >
             {totalBytes > 0 ? (
-              categories
-                .filter((c) => c.bytes > 0)
-                .map((c) => (
+              <>
+                {categories
+                  .filter((c) => c.bytes > 0)
+                  .map((c) => {
+                    const widthPct = capacityBytes > 0 ? Number(c.capacity_percent || 0) : Number(c.percent || 0);
+                    return (
+                      <div
+                        key={c.key}
+                        className="sdbar-seg"
+                        style={{
+                          width: `${Math.max(1.2, widthPct)}%`,
+                          backgroundColor: c.color,
+                        }}
+                        title={`${c.label}：${fmtSize(c.bytes)}（占总容量 ${c.capacity_percent ?? c.percent}% · 占已用 ${c.percent}% · ${c.count} 个文件）`}
+                      />
+                    );
+                  })}
+                {freeBytes > 0 && (
                   <div
-                    key={c.key}
-                    className="sdbar-seg"
-                    style={{
-                      width: `${Math.max(1.5, c.percent)}%`,
-                      backgroundColor: c.color,
-                    }}
-                    title={`${c.label}：${fmtSize(c.bytes)}（${c.percent}% · ${c.count} 个文件）`}
+                    className="sdbar-seg-free"
+                    style={{ flex: 1 }}
+                    title={`剩余可用空间：${fmtSize(freeBytes)}（${freePercent}%）`}
                   />
-                ))
+                )}
+              </>
             ) : (
               <div className="sdbar-empty-fill" />
             )}
@@ -169,12 +282,26 @@ export default function SdStorageBar({ onCleaned }) {
                   <strong>
                     {fmtSize(c.bytes)}
                     <small>
-                      {c.count} 项 · {c.percent}%
+                      {c.count} 项 · 占卡 {c.capacity_percent ?? c.percent}%
                     </small>
                   </strong>
                 </div>
               </div>
             ))}
+            {capacityGb > 0 && (
+              <div className="sdbar-legend-item is-free">
+                <span className="sdbar-dot is-free" />
+                <div className="sdbar-legend-text">
+                  <span className="sdbar-cat-name">剩余可用空间</span>
+                  <strong>
+                    {fmtSize(freeBytes)}
+                    <small>
+                      共 {capacityGb} GB · 剩 {freePercent}%
+                    </small>
+                  </strong>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="sdbar-footer">

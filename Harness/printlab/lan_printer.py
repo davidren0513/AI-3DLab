@@ -1137,6 +1137,40 @@ def set_fan_speed(fan: str, percent: int) -> dict:
     return {**res, "fan": fan, "percent": pct, "pwm": pwm, "sequence_id": seq}
 
 
+def set_bed_temp(temp: int) -> dict:
+    """Set P1S heated bed target temperature (0–110°C) via M140 gcode_line."""
+    target = max(0, min(110, int(temp)))
+    seq = str(int(time.time() * 1000) % 1_000_000)
+    res = _publish_mqtt_command(
+        {"print": {"sequence_id": seq, "command": "gcode_line", "param": f"M140 S{target}\n"}},
+        purpose="bed_temp",
+        expect_command="gcode_line",
+        sequence_id=seq,
+        ack_timeout=1.5,
+        invalidate_cache=False,
+    )
+    if res.get("accepted") is False:
+        raise core.WorkflowError(res.get("error_message") or "打印机拒绝了热床温度控制")
+    return {**res, "bed_target": target, "sequence_id": seq}
+
+
+def set_nozzle_temp(temp: int) -> dict:
+    """Set P1S nozzle target temperature (0–300°C) via M104 gcode_line."""
+    target = max(0, min(300, int(temp)))
+    seq = str(int(time.time() * 1000) % 1_000_000)
+    res = _publish_mqtt_command(
+        {"print": {"sequence_id": seq, "command": "gcode_line", "param": f"M104 S{target}\n"}},
+        purpose="nozzle_temp",
+        expect_command="gcode_line",
+        sequence_id=seq,
+        ack_timeout=1.5,
+        invalidate_cache=False,
+    )
+    if res.get("accepted") is False:
+        raise core.WorkflowError(res.get("error_message") or "打印机拒绝了喷嘴温度控制")
+    return {**res, "nozzle_target": target, "sequence_id": seq}
+
+
 def control_active_job(action: str) -> dict:
     """Control an already-running or paused print job (pause / resume / stop). Never starts a new print."""
     act = str(action or "").strip().lower()
