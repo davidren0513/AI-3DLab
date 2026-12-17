@@ -19,7 +19,7 @@
 
 > **新手必看**：如果你是第一次接触 Docker、拓竹局域网直连、AstrBot 微信对接或 ZeroTier 外网访问，请直接按 **[📘 新手从 0 到 1 完整配置指引（docs/BEGINNER_GUIDE.md）](docs/BEGINNER_GUIDE.md)** 一步步操作，全程保姆级命令与验收检查！
 
-> **English Summary**: **AI-3DLab** is an independent, open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab) (not affiliated with Bambu Lab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault with unique AMS drag-and-drop**, an **Automation Engine**, **AstrBot WeChat bidirectional natural-language control**, **SD Card storage analytics**, a **Print Cost Ledger with CSV export**, **ZeroTier remote VPN guidance**, and **mobile-first responsive UX**.
+> **English Summary**: **AI-3DLab** is an independent, open-source, self-hosted AI 3D printing workbench maintained by **David Ren ([@davidren0513](https://github.com/davidren0513))**, deeply evolved from [AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab) (not affiliated with Bambu Lab). It replaces external desktop-agent/Bambuddy dependencies with **native OpenAI API integration**, **direct Bambu LAN MQTT/FTPS/Camera connectivity**, **Docker/OpenWrt deployment**, a **unified AI Assistant with 40+ L1/L2/L3 tools**, **2-stage automatic watertight CAD mesh repair**, a **150 MB multi-color 3MF AI 3D Editor with free oblique seam splitting**, **real-time AI Spaghetti Print Guard**, **Skip Objects**, a **skeuomorphic Filament Vault (dual/multi-color spools, 140 official Bambu swatches, creatable dropdowns & unique AMS drag-and-drop)**, an **Automation Engine (non-blocking delays, 14 triggers, 11 actions, conditions & Webhook)**, **AstrBot WeChat bidirectional natural-language control**, **SD Card total-capacity & category analytics**, a **Print Cost Ledger with CSV export**, **ZeroTier remote VPN guidance**, and **mobile-first responsive UX**.
 
 ---
 
@@ -105,11 +105,11 @@
 | **AI 驱动方式** | 依赖外部 Codex / 桌面 Agent 复制粘贴提示词 | **直接内置 OpenAI API（兼容中转/自定义 Base URL）**，网页端一键刷新并自由切换模型 |
 | **打印机连接** | 需额外安装并对接 Bambuddy 中转服务 | **原生局域网直连（TLS MQTT 8883 + FTPS 990 + TLS Camera 6000）**，配合开发者模式实现全双向控制 |
 | **AI 协作角色** | Sarah + Mike 两个割裂的外部对话提示词 | **重构为统一「AI 助理顾问」内置对话窗口**，集成 40+ 全站工具与 L1/L2/L3 分级确认卡片 |
-| **3D 建模与编辑** | 仅支持外部 Text-to-CAD 生成 | **新增「AI 设计台」+「AI 3D 编辑」**：概念图参考三视图、多色 3MF 解析、0ms AMS 配色、自由 3D 斜切拆件与连接销生成 |
+| **3D 建模与编辑** | 仅支持外部 Text-to-CAD 生成 | **新增「AI 设计台」+「AI 3D 编辑」**：概念图参考三视图、两阶段自动水密网格修复、多色 3MF 解析、0ms AMS 配色、自由 3D 斜切拆件与连接销生成 |
 | **打印监控与保救** | 无摄像头、无炒面检测、无跳过零件 | **新增实时摄像头流 + AI 视觉炒面监工（自动暂停 + 微信图文告警）+ 打印中「跳过零件」** |
-| **耗材管理** | 只读展示列表 | **重构为拟物「耗材库」**：AMS/防潮盒/未拆封/空盘区、鼠标拖放唯一绑定 AMS、完工自动扣料、与 Mac Bambu Studio 双向同步自定义耗材 |
-| **历史、空间与成本** | 仅显示历史记录列表 | **新增分页、批量删除、延时视频在线倍速播放、SD 卡分类占比可视化、宿主机「设备资源」与「打印成本账本 + CSV 导出」** |
-| **远程与自动化** | 无 | **新增「自动化中心」+「AstrBot 微信双向自然语言控机 `/bambu`」**（含发图建模与 6 位确认码安全保护） |
+| **耗材管理** | 只读展示列表 | **重构为拟物「耗材库」**：AMS/防潮盒/未拆封/空盘自动按类排序、双色/多色拟物料盘、140 种拓竹官方系列色板、材质/品牌/子系列可新增下拉框、鼠标拖放唯一绑定 AMS、完工自动扣料、与 Bambu Studio 双向同步 |
+| **历史、空间与成本** | 仅显示历史记录列表 | **新增分页、批量删除、延时视频在线倍速播放、SD 卡总容量/分类占用/剩余空间可视化、宿主机「设备资源」与「打印成本账本 + CSV 导出」** |
+| **远程与自动化** | 无 | **新增「自动化中心（支持多段延迟、前置条件、14 触发器、11 动作与自定义 Webhook）」+「AstrBot 微信双向自然语言控机 `/bambu`」**（含发图建模与 6 位确认码安全保护） |
 | **界面与移动端** | 桌面端固定布局、旧英文外部指南链接 | **Crystal Blue 玻璃拟态视觉重构 + 内置交互式中文「使用指南」+ 手机端底部 5 键快捷导航与全站触控适配** |
 
 ---
@@ -131,6 +131,7 @@
 #### 3. AI 设计台与工作流体验优化
 - API 配置收纳为二级弹窗，保持设计台主区简洁。
 - **三视图生成支持参考已有概念图**，显著提升多视角造型一致性。
+- **两阶段自动水密修复与中文构建诊断**（`build_model.py` / `core.py`）：自适应收紧 CadQuery STL 离散公差；若遇到 OpenCASCADE 布尔缝隙导致 `watertight=false`，自动依次尝试 Blender `bmesh` 无损拓扑补洞（0.0 mm 尺寸零漂移）与体素流形兜底，并同步更新 GLB/预览图；构建失败时展示直观中文失败项、小尺寸（`< 20 mm`）单位提醒，并允许失败版本直接重试构建。
 - **多视角视觉审查历史升级**：支持跨项目查看所有历史审查记录，而非仅展示最新一条。
 - **一键发送 Bambu Studio**：生成的 `.3mf` 模型可直接从网页唤起本地 Mac / Windows Bambu Studio 导入切片。
 
@@ -148,21 +149,28 @@
 - **实时摄像头与 AI 炒面监工**（`DeviceCamera.jsx` / `PrintGuard.jsx` / `print_guard.py`）：支持定时调用视觉模型（如 `gpt-4.1-mini`）巡检打印画面，连续达到异常阈值自动暂停 P1S 并通过 **AstrBot 微信推送图文告警**。
 - **打印中「跳过零件」**（`SkipObjects.jsx` / `lan_printer.skip_objects`）：多件同盘打印时自动解析当前 `.3mf` 的 `slice_info.config` + `plate_1.json` + `plate_1.png`，支持热床俯视图直接框选、列表多选或手动 `identify_id` 兜底，经不可撤销二次确认后按 Bambu 累积协议发送 MQTT `skip_objects` 仅跳过故障件。
 
-#### 6. 拟物「耗材库」& 唯一料卷 AMS 拖放 & 自定义耗材双向同步
-- **拟物分盒视图**（`FilamentLibrary.jsx` / `filament_library.py`）：清晰呈现 **AMS 在机盒**、**防潮箱/密封盒**、**未拆封库存** 与 **空盘待处理区**（用完留存空盘由用户决定是否删除；支持自由增删改收纳盒）。
-- **三方耗材唯一性拖放 & 自动扣料**：鼠标将库存料卷拖入 AMS 槽位即完成唯一绑定，并自动通过 P1S 开发者模式将颜色/材料/温度写入打印机；打印完工自动扣除消耗克数。
+#### 6. 拟物「耗材库」& 拓竹官方色板 & 双色料盘 & 唯一料卷 AMS 拖放
+- **拟物分盒视图与自动按类排序**（`FilamentLibrary.jsx` / `filament_library.py`）：严格按 **AMS 在机盒 → 密封防潮箱 → 未拆封库存 → 耗材展示柜 → 桌面料架 → 空盘待处理区** 顺序及名称自然排序展示，支持自由增删改收纳盒。
+- **双色 / 多色拟物料盘 & 拓竹官方 140 色板**：
+  - 按拓竹官方系列（`PLA Basic`、`PLA Matte`、`PLA Silk`、`丝绸双色/多色`、`金属/星空/夜光/大理石/木纹`、`PETG HF/透明`、`TPU/ABS/ASA/碳纤` + 自动「已用色」）分类；
+  - 支持单色/双色自由取色与双色/多色/丝绸/星空/夜光/透明真实拟物料盘渲染，同步体现在卡片、进度条与材质色带。
+- **统一可新增下拉框 & 切片配置联动**：入库/编辑弹窗的「材质分类」「子系列」「品牌」统一为可搜索、可原地新增并记住历史项的现代下拉框；关联已同步的三方自定义切片配置后自动联动回填品牌、材质与子系列。
+- **三方耗材唯一性拖放 & 自动扣料**：鼠标将库存料卷拖入 AMS 槽位即完成唯一绑定，并自动通过 P1S 开发者模式将颜色/材料/温度/配置 ID 写入打印机；打印完工自动扣除消耗克数。
 - **自定义耗材双向同步**（`CustomFilamentModal.jsx` / `scripts/sync_bambu_filaments.py`）：支持网页新增、一键复制新建与编辑，自动与 Mac 端 Bambu Studio 保持一致同步。
 
-#### 7. 打印历史升级、SD 卡存储分布细化条与打印成本账本
+#### 7. 打印历史升级、SD 卡总容量与存储分布条、打印成本账本
 - **打印历史增强**（`History.jsx`）：支持每页 10 / 20 条分页、关键词检索、批量删除 SD 卡记录，以及 **延时摄影 `.avi` 在线 0.5×/1×/2× 倍速流式预览**（边下边播 + 本地缓存秒开重播）。
-- **P1S SD 卡存储分布可视化条**（`SdStorageBar.jsx`）：同时展示于「打印历史」与「设备资源」，彩色堆叠条按切片模型、延时摄影、`/ipcam` 监控录像与缓存日志统计占用，展示最占空间 Top 8 文件，支持安全一键清理过期文件（自动保护打印中任务）。
+- **P1S SD 卡总容量与存储分布可视化条**（`SdStorageBar.jsx` / `lan_history.py`）：同时展示于「打印历史」与「设备资源」；支持展示 **SD 卡总容量、已用比例与剩余可用空间**（默认智能估算，支持一键设置 `32 / 64 / 128 / 256 / 512 GB` 或自定义实际卡容量），彩色堆叠条按总容量比例呈现切片模型、延时摄影、`/ipcam` 监控录像、缓存日志与剩余空间，列出最占空间 Top 8 文件，支持安全一键清理过期文件（自动保护打印中任务）。
 - **打印成本账本**（`CostLedger.jsx` / `cost_ledger.py` / `ledger_api.py`）：
   - 可配置各类材料单价（元/kg）、电费（元/度）、P1S 平均功耗（W）与设备折旧；
   - 支持 **「同步切片用量」** 直接从 SD 卡 `.3mf` 切片头提取真实耗材克数与耗时；
   - 支持标注 `自用` / `代打（含报价与毛利核算）` / `失败报废` / `测试件`、手动记账，以及 **Excel 兼容 UTF-8 BOM 一键导出 CSV 账单**。
 
-#### 8. 自动化引擎 & AstrBot 微信双向自然语言控制
-- **自动化中心**（`Automations.jsx` / `automations.py`）：支持可视化或对话创建定时关灯、打印开始/完成提醒、定时发图巡检、耗材余量不足与 SD 卡存储预警规则。
+#### 8. 自动化引擎（多段延迟 / 前置条件 / Webhook）& AstrBot 微信双向控机
+- **自动化中心**（`Automations.jsx` / `automations.py`）：
+  - **14 种触发器**：覆盖打印开始/完成/暂停/异常、**打印进度达到指定 %**、**打印到达指定层数**、**完工后热床冷却至目标温度**、**喷嘴高温阈值**、打印中周期循环、每日定时、耗材余量/材质库存/AMS 湿度/SD 卡占用告警；
+  - **11 种动作 & 非阻塞多段延迟**：支持在动作链中任意插入 **`delay`（1 秒 – 24 小时）**（后台线程运行不阻塞调度，等待结束后自动刷新实时状态与摄像头抓拍图，支持顶部实时查看与一键取消）、微信图文推送、**自定义 Webhook 推送**（自动适配企业微信群机器人 / 钉钉 / 飞书 / 通用 JSON）、开关灯、调速度/风扇、**热床/喷嘴控温**、**暂停打印**、同步 AMS 与 **自动清理 SD 卡旧文件**；
+  - **可选前置条件 & 10 个一键模板**：支持按生效时间段（兼容跨午夜，如 `22:00–07:00`）与设备状态限定执行，支持步骤上下排序与 12 步复合编排。
 - **AstrBot 微信插件**（`Integrations/astrbot_plugin_bambulab/` + `wechat_bridge.py`）：支持 `/bambu + 自然语言` 快速意图路由与多动作执行（如「看一下打印机现在的照片」「把灯关了」「清理 2026-11-01 之前的延时视频」）、微信发图直接 AI 建模并回传 3D 渲染预览图，高危操作启用微信 6 位确认码安全校验。
 
 #### 9. 设备资源、全新内置「使用指南」与手机端响应式优化
