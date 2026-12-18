@@ -147,7 +147,59 @@ def _default_state() -> dict:
 
 
 _PROTECTED_BOX_KINDS = {"ams", "empty_bin"}
+_REUSABLE_STORAGE_KINDS = {"drybox", "cabinet", "shelf"}
 _REMOVABLE_DEFAULT_IDS = {"box-dry-a", "box-dry-b", "box-unopened"}
+
+
+def _is_reusable_storage_box(box_id: str | None, boxes_by_id: dict[str, dict]) -> bool:
+    if not box_id or box_id not in boxes_by_id:
+        return False
+    return str(boxes_by_id[box_id].get("kind") or "") in _REUSABLE_STORAGE_KINDS
+
+
+def _pick_return_box_id(
+    data: dict,
+    boxes_by_id: dict[str, dict],
+    *,
+    vacated_box_id: str | None = None,
+    preferred_box_id: str | None = None,
+    exclude_spool_id: str | None = None,
+) -> str:
+    """Choose the physical storage box for a spool unloaded/displaced from AMS.
+
+    Priority:
+    1) The reusable storage box (`drybox`/`cabinet`/`shelf`) just vacated by the incoming spool in the same AMS slot.
+    2) The unloaded spool's own `previous_box_id` if it is a reusable storage box with remaining capacity.
+    3) Any other reusable storage box with remaining capacity (ordered by box kind/name).
+    4) `previous_box_id` (even if full) or fallback drybox.
+    """
+    if _is_reusable_storage_box(vacated_box_id, boxes_by_id):
+        return str(vacated_box_id)
+
+    counts: dict[str, int] = {}
+    for s in data.get("spools", []):
+        if exclude_spool_id and s.get("id") == exclude_spool_id:
+            continue
+        bid = s.get("box_id")
+        if bid:
+            counts[bid] = counts.get(bid, 0) + 1
+
+    def _has_room(bid: str) -> bool:
+        cap = int(boxes_by_id[bid].get("capacity") or 0)
+        return cap <= 0 or counts.get(bid, 0) < cap
+
+    if _is_reusable_storage_box(preferred_box_id, boxes_by_id) and _has_room(str(preferred_box_id)):
+        return str(preferred_box_id)
+
+    for b in sorted(data.get("boxes", []), key=_box_sort_key):
+        bid = b.get("id")
+        if _is_reusable_storage_box(bid, boxes_by_id) and _has_room(str(bid)):
+            return str(bid)
+
+    if _is_reusable_storage_box(preferred_box_id, boxes_by_id):
+        return str(preferred_box_id)
+
+    return _fallback_storage_box_id(data)
 _BOX_KIND_ORDER = {
     "ams": 0,
     "drybox": 1,
@@ -326,6 +378,7 @@ def sync_from_device(normalized_printer: dict, observed_iso: str | None = None) 
         # Ensure an AMS box exists for each detected AMS unit
         active_slot_keys: set[str] = set()
         seen_spool_ids: set[str] = set()
+        vacated_box_by_slot: dict[str, str] = {}
 
         for unit in ams_units:
             if not isinstance(unit, dict):
@@ -507,8 +560,10 @@ def sync_from_device(normalized_printer: dict, observed_iso: str | None = None) 
                 else:
                     changed = False
                     if match.get("ams_slot") != slot_obj:
-                        if match.get("box_id") and not str(match.get("box_id")).startswith("box-ams-") and match.get("box_id") != "box-empty":
-                            match["previous_box_id"] = match["box_id"]
+                        prev_box_id = match.get("box_id")
+                        if _is_reusable_storage_box(prev_box_id, boxes_by_id):
+                            match["previous_box_id"] = prev_box_id
+                            vacated_box_by_slot[slot_key] = str(prev_box_id)
                         match["ams_slot"] = slot_obj
                         changed = True
                     if match.get("status") == "unopened":
@@ -581,12 +636,41 @@ def sync_from_device(normalized_printer: dict, observed_iso: str | None = None) 
                                 continue
                         except ValueError:
                             pass
+                    old_slot_key = str(slot.get("slot_key") or "")
+                    old_slot_no = slot.get("slot_number")
+                    old_ams_label = slot.get("ams_label") or "AMS"
                     sp["ams_slot"] = None
                     if sp.get("status") == "empty_spool":
                         sp["box_id"] = "box-empty"
                     else:
-                        fallback = sp.get("previous_box_id")
-                        sp["box_id"] = fallback if fallback in boxes_by_id and boxes_by_id[fallback].get("kind") not in _PROTECTED_BOX_KINDS else _fallback_storage_box_id(data)
+                        vacated_bid = vacated_box_by_slot.get(old_slot_key)
+                        ret_box = _pick_return_box_id(
+                            data,
+                            boxes_by_id,
+                            vacated_box_id=vacated_bid,
+                            preferred_box_id=sp.get("previous_box_id"),
+                            exclude_spool_id=sp.get("id"),
+                        )
+                        boxes_by_id = {b["id"]: b for b in data["boxes"]}
+                        sp["box_id"] = ret_box
+                        sp["previous_box_id"] = ret_box
+                        ret_name = boxes_by_id.get(ret_box, {}).get("name") or ret_box
+                        note_text = (
+                            f"从 {old_ams_label} 槽位 {old_slot_no} 换出，放回腾空的 {ret_name}"
+                            if vacated_bid and ret_box == vacated_bid
+                            else f"从 {old_ams_label} 槽位 {old_slot_no} 取出，归入 {ret_name}"
+                        )
+                        sp.setdefault("usage_log", []).append(
+                            {
+                                "at": observed,
+                                "kind": "ams_unloaded",
+                                "remaining_grams": sp.get("remaining_grams"),
+                                "remaining_percent": sp.get("remaining_percent"),
+                                "source": "ams_sync",
+                                "note": note_text,
+                            }
+                        )
+                        del sp["usage_log"][:-30]
                     sp["updated_at"] = observed
                     unloaded.append(sp["id"])
 
@@ -955,19 +1039,26 @@ def move_spool(
                         raise core.WorkflowError(
                             f"{target_box['name']} 槽位 {slot_no} 当前装有拓竹官方 RFID 料卷「{occupant['name']}」，请先物理取出后再替换"
                         )
-                    # Return displaced third-party spool to its previous drybox (preserving unique identity & grams)
+                    # Return displaced third-party spool to the box just vacated by incoming spool (or fallback drybox)
                     occ_fp = _tray_fingerprint(occupant.get("material"), occupant.get("color_hex"), occupant.get("tray_info_idx"))
                     prev_ignored = list(occupant.get("manual_ams_ignored_fps") or [])
                     ignored_fps = [fp for fp in dict.fromkeys([occ_fp, *prev_ignored]) if fp][:4]
-                    ret_box = occupant.get("previous_box_id")
-                    if not ret_box or ret_box not in boxes_by_id or boxes_by_id[ret_box].get("kind") in _PROTECTED_BOX_KINDS:
-                        ret_box = _fallback_storage_box_id(data)
-                        boxes_by_id = {b["id"]: b for b in data["boxes"]}
+                    src_box_id = sp.get("box_id")
+                    vacated_bid = src_box_id if _is_reusable_storage_box(src_box_id, boxes_by_id) else None
+                    ret_box = _pick_return_box_id(
+                        data,
+                        boxes_by_id,
+                        vacated_box_id=vacated_bid,
+                        preferred_box_id=occupant.get("previous_box_id"),
+                        exclude_spool_id=occupant.get("id"),
+                    )
+                    boxes_by_id = {b["id"]: b for b in data["boxes"]}
                     occupant["ams_slot"] = None
                     occupant.pop("manual_ams_bound_at", None)
                     occupant.pop("manual_ams_ignored_fps", None)
                     occupant.pop("manual_ams_pushed", None)
                     occupant["box_id"] = ret_box
+                    occupant["previous_box_id"] = ret_box
                     occupant["updated_at"] = now_iso
                     occupant.setdefault("usage_log", []).append(
                         {
@@ -976,7 +1067,11 @@ def move_spool(
                             "remaining_grams": occupant.get("remaining_grams"),
                             "remaining_percent": occupant.get("remaining_percent"),
                             "source": "manual",
-                            "note": f"从 {target_box['name']} 槽位 {slot_no} 换出，退回 {boxes_by_id[ret_box]['name']}",
+                            "note": (
+                                f"从 {target_box['name']} 槽位 {slot_no} 换出，放回腾空的 {boxes_by_id[ret_box]['name']}"
+                                if vacated_bid and ret_box == vacated_bid
+                                else f"从 {target_box['name']} 槽位 {slot_no} 换出，退回 {boxes_by_id[ret_box]['name']}"
+                            ),
                         }
                     )
                     del occupant["usage_log"][:-30]

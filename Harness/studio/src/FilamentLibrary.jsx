@@ -1528,11 +1528,15 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                     : item.status,
           };
         }
-        // Optimistically return displaced third-party occupant in target AMS slot back to its drybox
+        // Optimistically return displaced third-party occupant in target AMS slot to the vacated source box (or its previous drybox)
         if (targetSlotKey && item.ams_slot?.slot_key === targetSlotKey && !item.rfid_uuid) {
-          const hasPrev = item.previous_box_id && boxes.some((b) => b.id === item.previous_box_id && !['ams', 'empty_bin'].includes(b.kind));
-          const retBox = hasPrev ? item.previous_box_id : defaultStorageBoxId || 'box-dry-a';
-          return { ...item, box_id: retBox, ams_slot: null };
+          const srcBoxObj = boxes.find((b) => b.id === sp.box_id);
+          const canUseSrc = srcBoxObj && ['drybox', 'cabinet', 'shelf'].includes(srcBoxObj.kind);
+          const hasPrev =
+            item.previous_box_id &&
+            boxes.some((b) => b.id === item.previous_box_id && ['drybox', 'cabinet', 'shelf'].includes(b.kind));
+          const retBox = canUseSrc ? sp.box_id : hasPrev ? item.previous_box_id : defaultStorageBoxId || 'box-dry-a';
+          return { ...item, box_id: retBox, previous_box_id: retBox, ams_slot: null };
         }
         return item;
       });

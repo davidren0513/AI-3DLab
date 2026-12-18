@@ -308,7 +308,7 @@ def test_filament_library_drag_drop_move_endpoint(client, tmp_path):
         assert r_load.json()["spool"]["ams_slot"]["slot_number"] == 3
         assert len(pushed) == 1 and pushed[0]["tray_id"] == 2 and pushed[0]["tray_color"] == "#22C55E"
 
-        # Loading a 2nd third-party spool into slot 3 returns the 1st spool cleanly back to its drybox (unique identity!)
+        # Loading a 2nd third-party spool from box-dry-a into slot 3 puts the displaced 1st spool into the vacated box-dry-a!
         sp2 = client.post(
             "/api/materials/library/spools",
             headers=h,
@@ -322,7 +322,7 @@ def test_filament_library_drag_drop_move_endpoint(client, tmp_path):
         assert r_swap.status_code == 200
         assert r_swap.json()["evicted_spool_name"] == sp["name"]
         sp1_after = next(s for s in r_swap.json()["library"]["spools"] if s["id"] == sp["id"])
-        assert sp1_after["box_id"] == "box-dry-b" and sp1_after["ams_slot"] is None
+        assert sp1_after["box_id"] == "box-dry-a" and sp1_after["ams_slot"] is None
         assert pushed[-1]["tray_info_idx"] == "Pbe73bdf"
 
         # Dragging third-party spool OUT of AMS back to drybox A keeps its unique ID
@@ -531,6 +531,115 @@ def test_default_storage_boxes_can_be_edited_and_deleted(client, tmp_path):
     )
     assert r_add.status_code == 200
     assert r_add.json()["spool"]["box_id"] == "box-storage-default"
+
+
+def test_ams_swap_returns_displaced_spool_to_vacated_box_on_rfid_sync_and_manual_drag(client, monkeypatch):
+    from printlab import filament_library, lan_printer
+
+    monkeypatch.setattr(lan_printer, "is_enabled", lambda: False)
+    h = csrf_headers(client)
+
+    # Create a second drybox (box-b) alongside box-dry-a
+    box_b = client.post(
+        "/api/materials/library/boxes",
+        headers=h,
+        json={"name": "常用防潮箱 B", "kind": "drybox", "capacity": 6},
+    ).json()["box"]
+    box_b_id = box_b["id"]
+
+    # 1. Physical RFID sync swap:
+    #    - Green RFID starts in AMS slot 1 (with previous_box_id = box-dry-a)
+    #    - Cyan RFID is stored in box_b
+    filament_library.sync_from_device(
+        {
+            "ams": [
+                {
+                    "id": 0,
+                    "tray": [
+                        {"id": 0, "exists": True, "tray_type": "PLA", "tray_color": "22C55EFF", "tray_uuid": "11111111111111112222222222222222", "remain": 80},
+                    ],
+                }
+            ]
+        }
+    )
+    # Seed Cyan RFID in AMS first so it gets its RFID UUID, then move it to box_b as if unloaded earlier
+    filament_library.sync_from_device(
+        {
+            "ams": [
+                {
+                    "id": 0,
+                    "tray": [
+                        {"id": 0, "exists": True, "tray_type": "PLA", "tray_color": "22C55EFF", "tray_uuid": "11111111111111112222222222222222", "remain": 80},
+                        {"id": 1, "exists": True, "tray_type": "PLA", "tray_color": "0086D6FF", "tray_uuid": "33333333333333334444444444444444", "remain": 90},
+                    ],
+                }
+            ]
+        }
+    )
+    # Unload Cyan to box_b (so Cyan lives in box_b, Green stays in slot 1 with previous_box_id = box-dry-a)
+    filament_library.sync_from_device(
+        {
+            "ams": [
+                {
+                    "id": 0,
+                    "tray": [
+                        {"id": 0, "exists": True, "tray_type": "PLA", "tray_color": "22C55EFF", "tray_uuid": "11111111111111112222222222222222", "remain": 80},
+                    ],
+                }
+            ]
+        }
+    )
+    lib0 = filament_library.view()
+    green = next(s for s in lib0["spools"] if s["rfid_uuid"] == "11111111111111112222222222222222")
+    cyan = next(s for s in lib0["spools"] if s["rfid_uuid"] == "33333333333333334444444444444444")
+    filament_library.update_spool(cyan["id"], box_id=box_b_id)
+
+    # Now user takes Cyan out of box_b and puts it into AMS slot 1, displacing Green!
+    filament_library.sync_from_device(
+        {
+            "ams": [
+                {
+                    "id": 0,
+                    "tray": [
+                        {"id": 0, "exists": True, "tray_type": "PLA", "tray_color": "0086D6FF", "tray_uuid": "33333333333333334444444444444444", "remain": 90},
+                    ],
+                }
+            ]
+        }
+    )
+    lib1 = filament_library.view()
+    green_after = next(s for s in lib1["spools"] if s["id"] == green["id"])
+    cyan_after = next(s for s in lib1["spools"] if s["id"] == cyan["id"])
+    assert cyan_after["box_id"] == "box-ams-a"
+    assert cyan_after["ams_slot"]["slot_number"] == 1
+    assert green_after["ams_slot"] is None
+    assert green_after["box_id"] == box_b_id
+    assert green_after["previous_box_id"] == box_b_id
+
+    # 2. Manual drag-and-drop swap:
+    #    - Third-party spool A starts in box-dry-a -> dragged to AMS slot 2
+    #    - Third-party spool B starts in box_b -> dragged to AMS slot 2 replacing A
+    #    - Displaced A must return to box_b (vacated by B), NOT box-dry-a!
+    sp_a = filament_library.add_spool(material="PLA", color_hex="#F72323", color_name="红", box_id="box-dry-a")["spool"]
+    sp_b = filament_library.add_spool(material="PLA", color_hex="#EAB308", color_name="黄", box_id=box_b_id)["spool"]
+    filament_library.move_spool(sp_a["id"], box_id="box-ams-a", ams_slot_number=2, push_to_printer=False)
+    filament_library.move_spool(sp_b["id"], box_id="box-ams-a", ams_slot_number=2, push_to_printer=False)
+
+    lib2 = filament_library.view()
+    a_after = next(s for s in lib2["spools"] if s["id"] == sp_a["id"])
+    b_after = next(s for s in lib2["spools"] if s["id"] == sp_b["id"])
+    assert b_after["box_id"] == "box-ams-a"
+    assert a_after["box_id"] == box_b_id
+    assert a_after["previous_box_id"] == box_b_id
+
+    # 3. Unopened stock edge case: dragging unopened spool C into AMS slot 2 must NOT send B into box-unopened
+    sp_c = filament_library.add_spool(material="PLA", color_hex="#FFFFFF", color_name="白", box_id="box-unopened", unopened=True)["spool"]
+    filament_library.move_spool(sp_c["id"], box_id="box-ams-a", ams_slot_number=2, push_to_printer=False)
+    lib3 = filament_library.view()
+    b_after2 = next(s for s in lib3["spools"] if s["id"] == sp_b["id"])
+    assert b_after2["box_id"] != "box-unopened"
+    assert b_after2["box_id"] == box_b_id
+
 
 
 
