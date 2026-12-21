@@ -5,13 +5,14 @@
 <h1 align="center">AI-3DLab</h1>
 
 <p align="center">
-  <strong>开源全栈 AI 3D 打印工作室（原生适配拓竹 Bambu Lab P1S + AMS 局域网直连）</strong><br/>
+  <strong>源码公开的全栈 AI 3D 打印工作室（原生适配拓竹 Bambu Lab P1S + AMS 局域网直连）</strong><br/>
   局域网直连 · OpenAI 原生设计建模 · 多色 3MF 斜切拆件 · AI 炒面监工 · 打印中跳过零件 · 拟物耗材库 · 微信双向控机 · 打印成本账本 · Docker 私有化部署
 </p>
 
 <p align="center">
   <a href="https://github.com/davidren0513"><img src="https://img.shields.io/badge/Maintainer-David%20Ren%20(@davidren0513)-0066e6?style=flat-square&logo=github" alt="Author" /></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-0ea5e9?style=flat-square" alt="License" /></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/PrintLab-PolyForm%20Noncommercial%201.0.0-0ea5e9?style=flat-square" alt="PrintLab 非商用许可" /></a>
+  <a href="NOTICE.txt"><img src="https://img.shields.io/badge/Original%20additions-MITNC--1.0-b42318?style=flat-square" alt="独立原创部分 MITNC-1.0" /></a>
   <img src="https://img.shields.io/badge/Docker-OpenWrt%20%2F%20NAS%20%2F%20Linux-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/Printer-Bambu%20Lab%20P1S%20%2B%20AMS%20(LAN%20Direct)-10b981?style=flat-square" alt="Printer" />
   <img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20Three.js%20%2B%20Mobile%20Ready-8b5cf6?style=flat-square" alt="Frontend" />
@@ -25,7 +26,7 @@
 
 ## 作者与开源致谢
 
-- **二次开发与开源维护作者**：**David Ren** — [https://github.com/davidren0513](https://github.com/davidren0513)
+- **二次开发与维护作者**：**David Ren** — [https://github.com/davidren0513](https://github.com/davidren0513)
 - **上游参考与致谢**：本项目的基础工作空间架构、共享上下文文档规范（`Context/`、`Library/`、`Project/`）以及「绝不自动触发实体打印」的安全审批理念，借鉴参考了开源项目 **[AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)**（原作者：AFangTeam / 阿方 Eric）。
 - **相关开源生态致谢**：[CadQuery](https://github.com/CadQuery/cadquery)、[Blender](https://www.blender.org/)、[Three.js](https://threejs.org/)、[trimesh](https://github.com/mikedh/trimesh)、[AstrBot](https://github.com/AstrBotDevs/AstrBot)、[Bambu Studio](https://github.com/bambulab/BambuStudio)。
 
@@ -191,7 +192,7 @@
 #### 1. Docker / 软路由 / NAS 完整部署提示词（含可选 AstrBot 微信与 ZeroTier 外网）
 
 ```text
-请帮我部署开源项目 https://github.com/davidren0513/AI-3DLab 。
+请帮我部署项目 https://github.com/davidren0513/AI-3DLab 。
 
 部署目标与环境：
 - 目标机器：[本机 / 局域网 Linux・NAS・OpenWrt（SSH：root@192.168.x.x，部署目录：/opt/ai-3dlab）]
@@ -327,10 +328,14 @@ cd Harness/studio && npm run build
 
 ---
 
-## 开源许可与署名声明
+## 许可范围与署名
 
-本项目遵循上游许可协议 **PolyForm Noncommercial License 1.0.0**（详见 [LICENSE.md](LICENSE.md) 与 [NOTICE.txt](NOTICE.txt)）：
-- 允许在非商业用途下自由使用、修改与再发布；再发布时须保留 [LICENSE.md](LICENSE.md) 及 [NOTICE.txt](NOTICE.txt) 中的必要署名声明。
+**完整工作室仍受非商用限制。** PrintLab 原有代码和文档，包括修改后保留的上游内容，继续遵循 [PolyForm Noncommercial 1.0.0](LICENSE.md)。再分发时请附上该许可文本或网址，并保留 [NOTICE.txt](NOTICE.txt) 开头的两行必要署名。
+
+**David Ren 的独立原创部分**采用 [MIT + NO CLAUDE（MITNC-1.0）](Harness/LICENSE-MITNC.txt)。范围限于[上游基准版本](https://github.com/davidren0513/AI-3DLab/commit/b8a0e9b5e037edd479210cf2d494ea6a50d39f18)之后新增且有权独立授权的代码和文档，例如[耗材同步脚本](scripts/sync_bambu_filaments.py)和 [Docker 部署指南](docs/DOCKER.md)中的原创内容。混合文件仅对可分离的原创部分适用该许可。再分发时须保留版权声明、许可声明和第 2 条，衍生作品也须遵守该条款。
+
+第三方项目保留各自许可，具体来源见[依赖说明](docs/DEPENDENCIES.md)。
+
 - **二次开发与增强版作者**：David Ren（[https://github.com/davidren0513](https://github.com/davidren0513)）
 - **上游原作者**：AFangTeam / 阿方（Eric）（[https://github.com/AFangTeam/PrintLab](https://github.com/AFangTeam/PrintLab)）
-- **商标免责声明**：`AI-3DLab` 为独立开源社区项目，与 Bambu Lab（拓竹科技）无官方隶属、授权或赞助关系；文中提及的 Bambu Lab、P1S、AMS、Bambu Studio 等商标均归其各自所有者所有。
+- **商标免责声明**：`AI-3DLab` 为独立社区项目，与 Bambu Lab（拓竹科技）无官方隶属、授权或赞助关系；文中提及的 Bambu Lab、P1S、AMS、Bambu Studio 等商标均归其各自所有者所有。

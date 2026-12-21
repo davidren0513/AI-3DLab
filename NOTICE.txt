@@ -4,10 +4,21 @@ Required Notice: PrintLab — https://github.com/AFangTeam/PrintLab
 Enhanced Studio Edition & Derivative Modifications:
 Copyright (c) 2026 David Ren — https://github.com/davidren0513
 
-PrintLab-authored code and documentation, as well as the extended modifications
-in this repository, are provided under the PolyForm Noncommercial License 1.0.0
-in LICENSE.md. Redistributions must include the license terms (or their URL) and
-both Required Notice lines above.
+PrintLab code and documentation remain under the PolyForm Noncommercial
+License 1.0.0 in LICENSE.md. These terms continue to apply to PrintLab
+material in modified files and in the combined work. Redistributors must
+include the terms or https://polyformproject.org/licenses/noncommercial/1.0.0
+and both Required Notice lines above.
+
+MIT + NO CLAUDE (MITNC-1.0) in Harness/LICENSE-MITNC.txt applies only to
+original code and documentation by David Ren that he can independently
+license, added after the PrintLab baseline at commit
+b8a0e9b5e037edd479210cf2d494ea6a50d39f18. Examples include the original
+filament sync script and the new deployment guides. In mixed files this
+grant covers only separable original contributions. It does not grant
+commercial rights to PrintLab or the combined work. Keep the copyright
+and permission notices and Section 2 with copies or substantial portions
+of these contributions. Section 2 also applies to derivative works.
 
 Third-party packages and programs are downloaded independently from their
 original authors. They retain their respective licenses and notices.

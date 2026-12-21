@@ -8,4 +8,4 @@ Make changes on a separate branch. Run setup, onboarding verification, Python an
 
 New printer adapters need evidence for model-specific profiles, file inspection, material/feeding mappings and verification. Adding a model name alone does not establish support. Do not commit third-party source, weights, real user models, personal device settings or credentials; install third-party tools independently from their original projects.
 
-Original contributions retain `LICENSE.md` and `NOTICE.txt`. Dependency changes must include lockfiles and cross-platform verification. Release notes must distinguish verified behavior from remaining work.
+Preserve `LICENSE.md`, both required notices in `NOTICE.txt`, and `Harness/LICENSE-MITNC.txt`. See `NOTICE.txt` for the scope of each license. Dependency changes must include lockfiles and cross-platform verification. Release notes must distinguish verified behavior from remaining work.
