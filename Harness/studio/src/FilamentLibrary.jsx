@@ -1659,27 +1659,26 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
           setDragOverAmsKey('');
         }}
       >
-        <div className="fl-spool-top">
-          <span className="fl-spool-id">
-            {canDrag && <GripVertical size={13} className="fl-drag-grip" aria-hidden="true" />}
-            {sp.id}
-          </span>
-          {sp.ams_slot ? (
-            <span className="fl-badge ams">
-              {sp.ams_slot.ams_label} · 槽位 {sp.ams_slot.slot_number}
+        <div className="fl-spool-head-wrap">
+          <div className="fl-spool-top">
+            <span className="fl-spool-id">
+              {canDrag && <GripVertical size={13} className="fl-drag-grip" aria-hidden="true" />}
+              {sp.id}
             </span>
-          ) : isUnopened ? (
-            <span className="fl-badge unopened">真空未拆封</span>
-          ) : isEmpty ? (
-            <span className="fl-badge empty">空盘待处理</span>
-          ) : isLow ? (
-            <span className="fl-badge low">余量偏低</span>
-          ) : (
-            <span className="fl-badge normal">{boxObj?.name || '在库'}</span>
-          )}
-        </div>
-
-        <div className="fl-spool-stage">
+            {sp.ams_slot ? (
+              <span className="fl-badge ams">
+                {sp.ams_slot.ams_label} · 槽位 {sp.ams_slot.slot_number}
+              </span>
+            ) : isUnopened ? (
+              <span className="fl-badge unopened">真空未拆封</span>
+            ) : isEmpty ? (
+              <span className="fl-badge empty">空盘待处理</span>
+            ) : isLow ? (
+              <span className="fl-badge low">余量偏低</span>
+            ) : (
+              <span className="fl-badge normal">{boxObj?.name || '在库'}</span>
+            )}
+          </div>
           {sp.drying?.applicable && (() => {
             const d = sp.drying;
             const dState = d.state || 'dry';
@@ -1697,19 +1696,24 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
                   ? `防潮倒计时即将到期（剩余约 ${d.days_remaining} 天 / ${d.cycle_days} 天，建议烘干：${d.recommended_temp_c} · ${d.recommended_hours}）。点击立即重置为干燥`
                   : `干燥良好（剩余约 ${d.days_remaining} 天 / ${d.cycle_days} 天，参考烘干：${d.recommended_temp_c} · ${d.recommended_hours}）。点击可重新计时`;
             return (
-              <button
-                type="button"
-                className={`fl-dry-pill is-${dState}`}
-                title={tip}
-                aria-label={tip}
-                disabled={busy === `dry:${sp.id}`}
-                onClick={(e) => handleDryReset(sp, e)}
-              >
-                {dState === 'dry' ? <Sun size={12} /> : <Droplets size={12} />}
-                <span>{label}</span>
-              </button>
+              <div className="fl-spool-dry-row">
+                <button
+                  type="button"
+                  className={`fl-dry-pill is-${dState}`}
+                  title={tip}
+                  aria-label={tip}
+                  disabled={busy === `dry:${sp.id}`}
+                  onClick={(e) => handleDryReset(sp, e)}
+                >
+                  {dState === 'dry' ? <Sun size={12} /> : <Droplets size={12} />}
+                  <span>{label}</span>
+                </button>
+              </div>
             );
           })()}
+        </div>
+
+        <div className="fl-spool-stage">
           <SpoolSVG
             colorHex={sp.color_hex}
             colorHexes={sp.color_hexes}
