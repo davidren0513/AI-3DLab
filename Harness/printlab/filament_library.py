@@ -8,6 +8,7 @@ Stores all user spools and storage boxes in Library/Materials/spools-library.jso
 """
 from __future__ import annotations
 
+import datetime as dt
 import math
 import re
 from pathlib import Path
@@ -307,20 +308,127 @@ def _valid_rfid_uuid(raw: str | None) -> str | None:
     return None
 
 
+# Drying cycle defaults (days) assuming semi-sealed drybox / AMS with desiccant.
+# Adjusted dynamically by storage box kind (`drybox`/`ams`: 1.0x, `cabinet`: 0.7x, `shelf`: 0.45x).
+_DRYING_BASE_PROFILE: dict[str, tuple[int, str, str]] = {
+    "PLA": (45, "50–55°C", "6–8h"),
+    "PLA_SILK": (30, "50–55°C", "6–8h"),
+    "PETG": (21, "60–65°C", "6–8h"),
+    "ABS": (30, "75–80°C", "6–8h"),
+    "ASA": (30, "75–80°C", "6–8h"),
+    "PC": (14, "80–85°C", "8h"),
+    "TPU": (10, "65–70°C", "6–8h"),
+    "PA": (5, "80–90°C", "8–12h"),
+    "PVA": (7, "50–55°C", "6–8h"),
+    "SUPPORT": (7, "50–55°C", "6–8h"),
+}
+
+_BOX_DRYING_FACTOR: dict[str, float] = {
+    "drybox": 1.0,
+    "ams": 1.0,
+    "cabinet": 0.7,
+    "shelf": 0.45,
+}
+
+
+def _compute_drying_status(
+    sp: dict,
+    boxes_by_id: dict[str, dict],
+    now_utc: dt.datetime | None = None,
+) -> dict:
+    """Compute real-time moisture/drying countdown for a spool based on material, subtype & box kind."""
+    status = sp.get("status")
+    box_obj = boxes_by_id.get(sp.get("box_id") or "") or {}
+    box_kind = str(box_obj.get("kind") or "drybox")
+
+    mat = str(sp.get("material") or "PLA").strip().upper()
+    sub = str(sp.get("subtype") or "").strip().lower()
+    if mat == "PLA" and ("silk" in sub or "丝绸" in sub):
+        base_days, rec_temp, rec_hours = _DRYING_BASE_PROFILE["PLA_SILK"]
+    else:
+        base_days, rec_temp, rec_hours = _DRYING_BASE_PROFILE.get(mat, (30, "55–60°C", "6–8h"))
+
+    factor = _BOX_DRYING_FACTOR.get(box_kind, 1.0)
+    custom_days = sp.get("dry_cycle_days")
+    if isinstance(custom_days, (int, float)) and custom_days >= 1:
+        cycle_days = max(1, int(round(float(custom_days))))
+    else:
+        cycle_days = max(1, int(round(base_days * factor)))
+
+    if status in {"unopened", "empty_spool"} or box_kind in {"unopened_stock", "empty_bin"}:
+        return {
+            "applicable": False,
+            "state": "unopened" if status == "unopened" else "na",
+            "cycle_days": cycle_days,
+            "days_elapsed": 0.0,
+            "days_remaining": float(cycle_days),
+            "percent_remaining": 100,
+            "last_dried_at": sp.get("last_dried_at"),
+            "due_at": None,
+            "recommended_temp_c": rec_temp,
+            "recommended_hours": rec_hours,
+        }
+
+    ref_now = now_utc or dt.datetime.now(dt.timezone.utc)
+    anchor_raw = sp.get("last_dried_at") or sp.get("first_seen_at") or sp.get("updated_at")
+    anchor_dt = ref_now
+    if anchor_raw:
+        try:
+            anchor_dt = dt.datetime.fromisoformat(str(anchor_raw).replace("Z", "+00:00"))
+            if anchor_dt.tzinfo is None:
+                anchor_dt = anchor_dt.replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            anchor_dt = ref_now
+
+    elapsed_days = max(0.0, (ref_now - anchor_dt).total_seconds() / 86400.0)
+    remaining_days = max(0.0, cycle_days - elapsed_days)
+    pct_rem = max(0, min(100, int(round((remaining_days / cycle_days) * 100.0)))) if cycle_days > 0 else 0
+    warn_window = max(2.0, cycle_days * 0.2)
+    if remaining_days <= 0.0:
+        dstate = "damp"
+    elif remaining_days <= warn_window:
+        dstate = "warning"
+    else:
+        dstate = "dry"
+
+    due_dt = anchor_dt + dt.timedelta(days=cycle_days)
+    return {
+        "applicable": True,
+        "state": dstate,
+        "cycle_days": cycle_days,
+        "days_elapsed": round(elapsed_days, 1),
+        "days_remaining": round(remaining_days, 1),
+        "percent_remaining": pct_rem,
+        "last_dried_at": anchor_dt.isoformat(),
+        "due_at": due_dt.isoformat(),
+        "recommended_temp_c": rec_temp,
+        "recommended_hours": rec_hours,
+    }
+
+
 def _build_view(data: dict) -> dict:
     spools = data.get("spools", [])
     boxes = sorted(data.get("boxes", []), key=_box_sort_key)
+    boxes_by_id = {b["id"]: b for b in boxes}
+    now_utc = dt.datetime.now(dt.timezone.utc)
     categories: dict[str, int] = {}
     in_ams = 0
     low_count = 0
     empty_count = 0
     unopened_count = 0
     active_count = 0
+    damp_count = 0
+    enriched_spools: list[dict] = []
     for sp in spools:
+        drying = _compute_drying_status(sp, boxes_by_id, now_utc=now_utc)
+        sp_out = {**sp, "drying": drying}
+        enriched_spools.append(sp_out)
         mat = sp.get("material") or "Other"
         categories[mat] = categories.get(mat, 0) + 1
         if sp.get("ams_slot"):
             in_ams += 1
+        if drying.get("applicable") and drying.get("state") == "damp":
+            damp_count += 1
         st = sp.get("status")
         if st == "empty_spool":
             empty_count += 1
@@ -337,15 +445,16 @@ def _build_view(data: dict) -> dict:
         "updated_at": data.get("updated_at"),
         "last_ams_sync_at": data.get("last_ams_sync_at"),
         "boxes": boxes,
-        "spools": spools,
+        "spools": enriched_spools,
         "categories": sorted(categories.items(), key=lambda kv: (-kv[1], kv[0])),
         "summary": {
-            "total": len(spools),
+            "total": len(enriched_spools),
             "active": active_count,
             "unopened": unopened_count,
             "in_ams": in_ams,
             "low": low_count,
             "empty_spools": empty_count,
+            "damp": damp_count,
             "material_types": len(categories),
             "box_count": len(boxes),
         },
@@ -838,6 +947,7 @@ def add_spool(
             "origin": "manual",
             "notes": (notes or "").strip(),
             "first_seen_at": now_iso,
+            "last_dried_at": None if is_unopened else now_iso,
             "last_seen_in_ams_at": None,
             "updated_at": now_iso,
             "usage_log": [
@@ -1301,6 +1411,7 @@ def unseal_spool(spool_id: str, *, box_id: str = "") -> dict:
             sp["remaining_percent"] = 100
         sp["status"] = _compute_status(sp.get("remaining_grams"), sp.get("remaining_percent"))
         sp["box_id"] = target
+        sp["last_dried_at"] = now_iso
         if not target.startswith("box-ams-"):
             sp["previous_box_id"] = target
         sp.setdefault("usage_log", []).append(
@@ -1317,6 +1428,35 @@ def unseal_spool(spool_id: str, *, box_id: str = "") -> dict:
         sp["updated_at"] = now_iso
         _save(data)
         return {"spool": sp, "library": _build_view(data), "print_authorized": False}
+
+
+def reset_drying(spool_id: str, *, note: str = "") -> dict:
+    """Reset a spool's drying/moisture countdown to now (e.g. after drying or desiccant refresh)."""
+    with core.lock("filament-library"):
+        data = _load()
+        sp = _find_spool(data, spool_id)
+        boxes_by_id = {b["id"]: b for b in data["boxes"]}
+        now_iso = core.now()
+        sp["last_dried_at"] = now_iso
+        sp["updated_at"] = now_iso
+        drying = _compute_drying_status(sp, boxes_by_id)
+        clean_note = (note or "").strip() or f"已完成干燥重置，重新开始 {drying['cycle_days']} 天防潮倒计时"
+        log = sp.setdefault("usage_log", [])
+        log.append(
+            {
+                "at": now_iso,
+                "kind": "drying_reset",
+                "remaining_grams": sp.get("remaining_grams"),
+                "remaining_percent": sp.get("remaining_percent"),
+                "source": "manual",
+                "note": clean_note,
+            }
+        )
+        del log[:-30]
+        _save(data)
+        view_data = _build_view(data)
+        sp_out = next((s for s in view_data["spools"] if s["id"] == spool_id), {**sp, "drying": drying})
+        return {"spool": sp_out, "library": view_data, "print_authorized": False}
 
 
 def refill_spool(spool_id: str, *, weight_g: float | None = None, box_id: str | None = None) -> dict:

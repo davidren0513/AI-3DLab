@@ -73,6 +73,11 @@ class SpoolRefill(BaseModel):
     box_id: str | None = Field(default=None, max_length=64)
 
 
+class SpoolDryReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(default="", max_length=300)
+
+
 class SpoolUnseal(BaseModel):
     model_config = ConfigDict(extra="forbid")
     box_id: str = Field(default="box-dry-a", max_length=64)
@@ -187,6 +192,15 @@ def refill_spool(spool_id: str, body: SpoolRefill, request: Request):
     _session(request, write=True)
     try:
         return filament_library.refill_spool(spool_id, **body.model_dump())
+    except core.WorkflowError as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/spools/{spool_id}/dry-reset")
+def dry_reset_spool(spool_id: str, body: SpoolDryReset, request: Request):
+    _session(request, write=True)
+    try:
+        return filament_library.reset_drying(spool_id, **body.model_dump())
     except core.WorkflowError as exc:
         raise _err(exc) from exc
 

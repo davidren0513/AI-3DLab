@@ -20,6 +20,7 @@ import {
   GripVertical,
   ChevronDown,
   Check,
+  Sun,
 } from 'lucide-react';
 import { requestJson } from './request-json';
 import CustomFilamentModal from './CustomFilamentModal';
@@ -1258,6 +1259,58 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
     }
   }
 
+  async function handleDryReset(sp, e) {
+    if (e) e.stopPropagation();
+    if (!sp || busy) return;
+    const prevLib = lib;
+    const cycleDays = sp.drying?.cycle_days || 30;
+    const nowIso = new Date().toISOString();
+    setError('');
+    setNotice('');
+    setNoticeTone('ok');
+
+    // Instant 0ms optimistic flip to dry icon & full countdown
+    if (lib && Array.isArray(lib.spools)) {
+      const nextSpools = lib.spools.map((item) =>
+        item.id === sp.id
+          ? {
+              ...item,
+              last_dried_at: nowIso,
+              drying: {
+                ...(item.drying || {}),
+                applicable: true,
+                state: 'dry',
+                cycle_days: cycleDays,
+                days_elapsed: 0,
+                days_remaining: cycleDays,
+                percent_remaining: 100,
+                last_dried_at: nowIso,
+              },
+            }
+          : item,
+      );
+      const nextDamp = nextSpools.filter((s) => s.drying?.applicable && s.drying?.state === 'damp').length;
+      setLib({
+        ...lib,
+        spools: nextSpools,
+        summary: { ...(lib.summary || {}), damp: nextDamp },
+      });
+    }
+
+    setBusy(`dry:${sp.id}`);
+    try {
+      const res = await writeLib(`/api/materials/library/spools/${encodeURIComponent(sp.id)}/dry-reset`, 'POST', {});
+      setLib(res.library);
+      const d = res.spool?.drying;
+      setNotice(`已重置「${sp.name}」干燥状态，重新开始 ${d?.cycle_days || cycleDays} 天防潮倒计时。`);
+    } catch (err) {
+      if (prevLib) setLib(prevLib);
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function handleMarkEmpty(sp) {
     if (busy) return;
     setBusy(`empty:${sp.id}`);
@@ -1448,6 +1501,8 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         if (sp.status !== 'empty_spool') return false;
       } else if (matFilter === 'unopened') {
         if (sp.status !== 'unopened') return false;
+      } else if (matFilter === 'damp') {
+        if (!sp.drying?.applicable || sp.drying?.state !== 'damp') return false;
       } else if (matFilter !== 'all') {
         if (sp.material !== matFilter) return false;
       }
@@ -1625,6 +1680,36 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
         </div>
 
         <div className="fl-spool-stage">
+          {sp.drying?.applicable && (() => {
+            const d = sp.drying;
+            const dState = d.state || 'dry';
+            const remDays = Math.ceil(Number(d.days_remaining || 0));
+            const label =
+              dState === 'damp'
+                ? '潮湿'
+                : dState === 'warning'
+                  ? `剩 ${Math.max(1, remDays)} 天`
+                  : `干燥 ${remDays}天`;
+            const tip =
+              dState === 'damp'
+                ? `已超过 ${d.cycle_days} 天防潮周期（建议烘干：${d.recommended_temp_c} · ${d.recommended_hours}）。点击立即重置为干燥`
+                : dState === 'warning'
+                  ? `防潮倒计时即将到期（剩余约 ${d.days_remaining} 天 / ${d.cycle_days} 天，建议烘干：${d.recommended_temp_c} · ${d.recommended_hours}）。点击立即重置为干燥`
+                  : `干燥良好（剩余约 ${d.days_remaining} 天 / ${d.cycle_days} 天，参考烘干：${d.recommended_temp_c} · ${d.recommended_hours}）。点击可重新计时`;
+            return (
+              <button
+                type="button"
+                className={`fl-dry-pill is-${dState}`}
+                title={tip}
+                aria-label={tip}
+                disabled={busy === `dry:${sp.id}`}
+                onClick={(e) => handleDryReset(sp, e)}
+              >
+                {dState === 'dry' ? <Sun size={12} /> : <Droplets size={12} />}
+                <span>{label}</span>
+              </button>
+            );
+          })()}
           <SpoolSVG
             colorHex={sp.color_hex}
             colorHexes={sp.color_hexes}
@@ -1755,6 +1840,20 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               <button type="button" className="fl-btn" disabled={!!busy} onClick={() => openEditModal(sp)}>
                 <SlidersHorizontal size={14} />
                 校准/换盒
+              </button>
+              <button
+                type="button"
+                className={`fl-btn dry-btn ${sp.drying?.state === 'damp' ? 'is-damp' : sp.drying?.state === 'warning' ? 'is-warn' : ''}`}
+                disabled={!!busy}
+                onClick={(e) => handleDryReset(sp, e)}
+                title={
+                  sp.drying?.applicable
+                    ? `点击立即重置干燥状态并重新开始 ${sp.drying.cycle_days} 天倒计时（参考烘干：${sp.drying.recommended_temp_c} · ${sp.drying.recommended_hours}）`
+                    : '重置干燥状态'
+                }
+              >
+                <Sun size={14} />
+                干燥重置
               </button>
               <button
                 type="button"
@@ -1920,6 +2019,14 @@ export default function FilamentLibrary({ compact = false, onSynced }) {
               {mat} ({cnt})
             </button>
           ))}
+          {(summary.damp || 0) > 0 && (
+            <button
+              className={`damp-chip ${matFilter === 'damp' ? 'selected' : ''}`}
+              onClick={() => setMatFilter(matFilter === 'damp' ? 'all' : 'damp')}
+            >
+              待烘干 ({summary.damp})
+            </button>
+          )}
           <button
             className={`unopened-chip ${matFilter === 'unopened' ? 'selected' : ''}`}
             onClick={() => setMatFilter('unopened')}

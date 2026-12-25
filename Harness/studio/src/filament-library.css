@@ -527,12 +527,64 @@ button.fl-stat.active {
 }
 
 .fl-spool-stage {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 6px 0;
   border-radius: 12px;
   background: radial-gradient(circle at 50% 45%, rgba(148, 163, 184, 0.12), transparent 72%);
+}
+
+.fl-dry-pill {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.fl-dry-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+
+.fl-dry-pill.is-dry {
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #047857;
+}
+
+.fl-dry-pill.is-warning {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #b45309;
+}
+
+.fl-dry-pill.is-damp {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #dc2626;
+  animation: fl-damp-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes fl-damp-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(239, 68, 68, 0);
+  }
 }
 
 .spool-svg {
@@ -635,6 +687,36 @@ button.fl-stat.active {
 .fl-btn.primary {
   background: var(--accent);
   border-color: var(--accent);
+  color: #fff;
+}
+
+.fl-btn.dry-btn.is-damp {
+  border-color: rgba(239, 68, 68, 0.48);
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.fl-btn.dry-btn.is-warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+}
+
+.fl-btn.dry-btn:hover:not(:disabled) {
+  border-color: #10b981;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.fl-filter-chips button.damp-chip {
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #dc2626;
+}
+
+.fl-filter-chips button.damp-chip.selected {
+  background: #dc2626;
+  border-color: #dc2626;
   color: #fff;
 }
 

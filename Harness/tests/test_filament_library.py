@@ -641,6 +641,66 @@ def test_ams_swap_returns_displaced_spool_to_vacated_box_on_rfid_sync_and_manual
     assert b_after2["box_id"] == box_b_id
 
 
+def test_drying_countdown_and_one_click_dry_reset(client):
+    import datetime as dt
+    from printlab import filament_library
+
+    h = csrf_headers(client)
+
+    # Create PETG (21d in drybox), PLA Silk (30d), TPU (10d), and Unopened PLA (not applicable)
+    petg = client.post(
+        "/api/materials/library/spools",
+        headers=h,
+        json={"material": "PETG", "subtype": "HF", "color_hex": "#1F79E5", "color_name": "湖蓝", "box_id": "box-dry-a"},
+    ).json()["spool"]
+    silk = client.post(
+        "/api/materials/library/spools",
+        headers=h,
+        json={"material": "PLA", "subtype": "Silk", "color_hex": "#F4A925", "color_name": "丝绸金", "box_id": "box-dry-a"},
+    ).json()["spool"]
+    tpu = client.post(
+        "/api/materials/library/spools",
+        headers=h,
+        json={"material": "TPU", "subtype": "95A", "color_hex": "#181A1F", "color_name": "黑", "box_id": "box-dry-a"},
+    ).json()["spool"]
+    unopened = client.post(
+        "/api/materials/library/spools",
+        headers=h,
+        json={"material": "PLA", "color_hex": "#FFFFFF", "color_name": "白", "box_id": "box-unopened", "unopened": True},
+    ).json()["spool"]
+
+    lib0 = client.get("/api/materials/library").json()
+    by_id = {s["id"]: s for s in lib0["spools"]}
+    assert by_id[petg["id"]]["drying"]["cycle_days"] == 21
+    assert by_id[petg["id"]]["drying"]["state"] == "dry"
+    assert by_id[silk["id"]]["drying"]["cycle_days"] == 30
+    assert by_id[tpu["id"]]["drying"]["cycle_days"] == 10
+    assert by_id[unopened["id"]]["drying"]["applicable"] is False
+
+    # Backdate PETG spool by 25 days -> must turn 'damp' and count in summary.damp
+    old_ts = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=25)).isoformat()
+    raw = filament_library._load()
+    for s in raw["spools"]:
+        if s["id"] == petg["id"]:
+            s["last_dried_at"] = old_ts
+    filament_library._save(raw)
+
+    lib1 = client.get("/api/materials/library").json()
+    petg_damp = next(s for s in lib1["spools"] if s["id"] == petg["id"])
+    assert petg_damp["drying"]["state"] == "damp"
+    assert petg_damp["drying"]["days_remaining"] == 0.0
+    assert lib1["summary"]["damp"] >= 1
+
+    # Click dry-reset endpoint -> immediately flips back to 'dry' with full 21d countdown
+    r_reset = client.post(f"/api/materials/library/spools/{petg['id']}/dry-reset", headers=h, json={})
+    assert r_reset.status_code == 200
+    body = r_reset.json()
+    assert body["spool"]["drying"]["state"] == "dry"
+    assert body["spool"]["drying"]["days_remaining"] >= 20.9
+    assert body["library"]["summary"]["damp"] == 0
+
+
+
 
 
 
